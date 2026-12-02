@@ -29,10 +29,10 @@
 - 単体テスト: Vitest
 - API テスト：Supertest
 - サーバー構成:
-  - VPS 上にデプロイ
-  - OS: Ubuntu Server
-  - HTTP サーバー: Nginx (Express へのリバースプロキシを設定)
-  - 構成管理: Docker Compose
+    - VPS 上にデプロイ
+    - OS: Ubuntu Server
+    - HTTP サーバー: Nginx (Express へのリバースプロキシを設定)
+    - 構成管理: Docker Compose
 
 ### 🖥️ クライアントサイド
 

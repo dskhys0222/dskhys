@@ -31,3 +31,6 @@ Thumbs.db
 *.tmp
 
 rest
+
+# Editor
+.vscode/

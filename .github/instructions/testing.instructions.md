@@ -21,16 +21,16 @@ applyTo: "**/*.{test,spec}.ts"
 - Seed test data in `beforeEach` and clean up in `afterEach` using an in-memory or temp DB
 - Example:
 
-  ```ts
-  it('should return 201 when creating a valid resource', async () => {
-      const res = await request(app)
-          .post('/api/resource')
-          .send({ name: 'test' })
-          .set('Authorization', `Bearer ${token}`);
-      expect(res.status).toBe(201);
-      expect(res.body.data).toMatchObject({ name: 'test' });
-  });
-  ```
+    ```ts
+    it('should return 201 when creating a valid resource', async () => {
+        const res = await request(app)
+            .post('/api/resource')
+            .send({ name: 'test' })
+            .set('Authorization', `Bearer ${token}`);
+        expect(res.status).toBe(201);
+        expect(res.body.data).toMatchObject({ name: 'test' });
+    });
+    ```
 
 ## React Component Tests: Testing Library
 
@@ -40,13 +40,13 @@ applyTo: "**/*.{test,spec}.ts"
 - Wrap async interactions in `waitFor` or use `findBy*` queries
 - Example:
 
-  ```ts
-  it('should display error when form is submitted empty', async () => {
-      render(<MyForm />);
-      fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-      expect(await screen.findByText(/required/i)).toBeInTheDocument();
-  });
-  ```
+    ```ts
+    it('should display error when form is submitted empty', async () => {
+        render(<MyForm />);
+        fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+        expect(await screen.findByText(/required/i)).toBeInTheDocument();
+    });
+    ```
 
 ## Coverage
 

@@ -85,8 +85,8 @@ npm whoami
 
 1. New repository secret をクリック
 2. 以下を入力:
-   - **Name**: `NPM_TOKEN`
-   - **Secret**: npm.com からコピーした Token
+    - **Name**: `NPM_TOKEN`
+    - **Secret**: npm.com からコピーした Token
 
 3. Add secret をクリック
 

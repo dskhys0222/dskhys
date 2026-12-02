@@ -77,12 +77,12 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 2. Docker Hub にプッシュ
 3. サーバーに `compose.yaml` を転送
 4. `.env` ファイルを更新：
-   - `JWT_SECRET`
-   - `JWT_ACCESS_EXPIRATION`
-   - `JWT_REFRESH_EXPIRATION`
-   - `IMAGE_TAG`
-   - `ALLOWED_DOMAIN`
-   - `CORS_WHITELIST`
+    - `JWT_SECRET`
+    - `JWT_ACCESS_EXPIRATION`
+    - `JWT_REFRESH_EXPIRATION`
+    - `IMAGE_TAG`
+    - `ALLOWED_DOMAIN`
+    - `CORS_WHITELIST`
 5. Docker Compose で再起動
 
 **環境変数の更新方法:**
@@ -129,9 +129,9 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 2. nginx.conf を転送
 3. ドメイン名プレースホルダを置換
 4. Nginx コンテナを再起動・リロード
-   - `docker compose up -d --no-deps --force-recreate nginx`
-   - `nginx -t` で設定構文チェック
-   - `nginx -s reload` でホットリロード
+    - `docker compose up -d --no-deps --force-recreate nginx`
+    - `nginx -t` で設定構文チェック
+    - `nginx -s reload` でホットリロード
 
 **利点:**
 
@@ -184,21 +184,21 @@ services:
 
 1. `.env` ファイルの内容確認：
 
-   ```bash
-   ssh user@host cat /path/to/deploy/.env
-   ```
+    ```bash
+    ssh user@host cat /path/to/deploy/.env
+    ```
 
 2. Docker Compose が正しく読み込んでいるか確認：
 
-   ```bash
-   docker compose config | grep -A5 environment
-   ```
+    ```bash
+    docker compose config | grep -A5 environment
+    ```
 
 3. コンテナ内で確認：
 
-   ```bash
-   docker compose exec api env | grep ALLOWED_DOMAIN
-   ```
+    ```bash
+    docker compose exec api env | grep ALLOWED_DOMAIN
+    ```
 
 ## セキュリティベストプラクティス
 

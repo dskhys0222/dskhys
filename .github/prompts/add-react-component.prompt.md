@@ -10,13 +10,13 @@ Add a new React component to the specified client package based on the descripti
 Generate all of the following:
 
 1. **Component file** in `src/components/<ComponentName>.tsx`:
-   - TypeScript props interface
-   - Panda CSS styling via `css()` from `styled-system/css`
-   - React 19 functional component
+    - TypeScript props interface
+    - Panda CSS styling via `css()` from `styled-system/css`
+    - React 19 functional component
 2. **Vitest test file** in `src/components/<ComponentName>.test.tsx`:
-   - Render test with Testing Library
-   - At least one interaction or state test
-   - Query by accessible role where possible
+    - Render test with Testing Library
+    - At least one interaction or state test
+    - Query by accessible role where possible
 
 Follow conventions in [client.instructions.md](../instructions/client.instructions.md):
 

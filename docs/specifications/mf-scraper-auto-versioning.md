@@ -131,10 +131,10 @@ pnpm build
 実行内容:
 
 1. **prebuild**: `scripts/generate-version.js` 実行
-   - コミットハッシュ取得
-   - `src/version.ts` 生成
+    - コミットハッシュ取得
+    - `src/version.ts` 生成
 2. **build**: `tsc` で TypeScript をコンパイル
-   - `dist/version.js` に VERSION が埋め込まれる
+    - `dist/version.js` に VERSION が埋め込まれる
 
 ### ビルド出力例
 

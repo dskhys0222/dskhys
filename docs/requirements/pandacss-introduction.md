@@ -14,9 +14,9 @@
 
 - 対象: `packages/client/budget`
 - 非対象（本要件では対応しない）:
-  - `packages/client/web` への PandaCSS 導入
-  - 既存コンポーネントのデザイン改修（見た目の作り込み）
-  - デザイントークン策定
+    - `packages/client/web` への PandaCSS 導入
+    - 既存コンポーネントのデザイン改修（見た目の作り込み）
+    - デザイントークン策定
 
 ## 受け入れ条件
 

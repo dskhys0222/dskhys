@@ -41,11 +41,11 @@
 
 - ポート: `3001`（budgetと被らないように）
 - プラグイン:
-  - `@tanstack/devtools-vite`
-  - `@tanstack/router-plugin/vite`（自動ルート生成）
-  - `@vitejs/plugin-react`（React Compiler有効化）
-  - `vite-plugin-pwa`（PWA対応）
-  - `@vitejs/plugin-basic-ssl`（HTTPS開発環境）
+    - `@tanstack/devtools-vite`
+    - `@tanstack/router-plugin/vite`（自動ルート生成）
+    - `@vitejs/plugin-react`（React Compiler有効化）
+    - `vite-plugin-pwa`（PWA対応）
+    - `@vitejs/plugin-basic-ssl`（HTTPS開発環境）
 
 ### Panda CSS設定
 
@@ -61,11 +61,11 @@
 - 開発環境でもService Worker有効（`devOptions.enabled: true`）
 - グロブパターン: `**/*.{js,css,html,ico,png,svg,json}`
 - マニフェスト:
-  - name: `Portfolio`
-  - short_name: `Portfolio`
-  - description: `株式ポートフォリオ管理アプリケーション`
-  - theme_color: `#1a472a`（緑系）
-  - アイコン: 192x192, 512x512
+    - name: `Portfolio`
+    - short_name: `Portfolio`
+    - description: `株式ポートフォリオ管理アプリケーション`
+    - theme_color: `#1a472a`（緑系）
+    - アイコン: 192x192, 512x512
 
 ## データモデル
 
@@ -139,13 +139,13 @@ interface SettingsStore {
 ### LocalStorage永続化
 
 - キー:
-  - `portfolio-stocks`: 銘柄データ
-  - `portfolio-settings`: 設定データ
+    - `portfolio-stocks`: 銘柄データ
+    - `portfolio-settings`: 設定データ
 - 保存タイミング:
-  - データ追加/更新/削除時に自動保存
-  - 設定変更時に自動保存
+    - データ追加/更新/削除時に自動保存
+    - 設定変更時に自動保存
 - 読み込みタイミング:
-  - アプリ起動時
+    - アプリ起動時
 
 ## 画面設計
 
@@ -166,12 +166,12 @@ interface SettingsStore {
 **コンポーネント:**
 
 - `DashboardSummary`: サマリー情報カード
-  - 総評価額
+    - 総評価額
 - `DonutChart`: ドーナツグラフコンポーネント
-  - クラス別アロケーション
-  - 地域別アロケーション
-  - 属性別アロケーション
-  - 口座別アロケーション
+    - クラス別アロケーション
+    - 地域別アロケーション
+    - 属性別アロケーション
+    - 口座別アロケーション
 - `QuickActionButtons`: クイックアクションボタン
 
 #### 2. 銘柄一覧画面（/stocks）
@@ -179,8 +179,8 @@ interface SettingsStore {
 **コンポーネント:**
 
 - `StocksTable`: 銘柄一覧テーブル
-  - ソート機能（ティッカー、評価額など）
-  - フィルタ機能（クラス、地域、属性、口座など）
+    - ソート機能（ティッカー、評価額など）
+    - フィルタ機能（クラス、地域、属性、口座など）
 - `AddStockButton`: 銘柄追加ボタン
 
 **表示項目:**
@@ -203,9 +203,9 @@ interface SettingsStore {
 **コンポーネント:**
 
 - `StockForm`: 銘柄入力フォーム
-  - React Hook Form + Zod バリデーション
-  - 全フィールド入力
-  - 送信/キャンセルボタン
+    - React Hook Form + Zod バリデーション
+    - 全フィールド入力
+    - 送信/キャンセルボタン
 
 **入力フィールド:**
 
@@ -227,9 +227,9 @@ interface SettingsStore {
 **コンポーネント:**
 
 - `DataManagement`: データ管理
-  - エクスポートボタン
-  - インポートボタン
-  - データクリアボタン
+    - エクスポートボタン
+    - インポートボタン
+    - データクリアボタン
 
 ## グラフ仕様（Recharts）
 
@@ -240,13 +240,13 @@ interface SettingsStore {
 - `<ResponsiveContainer>`: 親要素に応じてリサイズ
 - `<PieChart>`: 円グラフコンテナ
 - `<Pie>`: データ系列
-  - `dataKey`: 値のキー
-  - `nameKey`: ラベルのキー
-  - `cx`/`cy`: 中心位置（%）
-  - `innerRadius`: 内半径（ドーナツの穴）
-  - `outerRadius`: 外半径
-  - `fill`: 色（カテゴリごとに異なる色）
-  - `label`: ラベル表示設定（パーセンテージ）
+    - `dataKey`: 値のキー
+    - `nameKey`: ラベルのキー
+    - `cx`/`cy`: 中心位置（%）
+    - `innerRadius`: 内半径（ドーナツの穴）
+    - `outerRadius`: 外半径
+    - `fill`: 色（カテゴリごとに異なる色）
+    - `label`: ラベル表示設定（パーセンテージ）
 - `<Legend>`: 凡例
 - `<Tooltip>`: ツールチップ（評価額と比率を表示）
 

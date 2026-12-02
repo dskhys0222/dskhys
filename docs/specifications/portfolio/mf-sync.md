@@ -103,13 +103,13 @@ interface Stock {
 
 - 完全自動同期：追加・更新・削除
 - ユーザーが以下を変更しても上書きされない（MF 同期時は復元）：
-  - ティッカー
-  - assetClass
-  - region
-  - attribute
-  - account
+    - ティッカー
+    - assetClass
+    - region
+    - attribute
+    - account
 - 自動更新される項目：
-  - name, value, units, currentPrice, averageCost
+    - name, value, units, currentPrice, averageCost
 
 ##### 手動銘柄（source='manual'）
 
