@@ -285,24 +285,24 @@ CMD ["npm", "start"]
 
 1. **ポートが使用中**
 
-   ```bash
-   # ポート使用状況確認
-   netstat -an | find "3000"
-   ```
+    ```bash
+    # ポート使用状況確認
+    netstat -an | find "3000"
+    ```
 
 2. **データベース接続エラー**
 
-   ```bash
-   # データディレクトリ作成
-   mkdir -p data
-   ```
+    ```bash
+    # データディレクトリ作成
+    mkdir -p data
+    ```
 
 3. **TypeScriptエラー**
 
-   ```bash
-   # 型チェック
-   npm run typecheck
-   ```
+    ```bash
+    # 型チェック
+    npm run typecheck
+    ```
 
 ## 📚 参考資料
 

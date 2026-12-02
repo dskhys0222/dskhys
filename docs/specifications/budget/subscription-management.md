@@ -12,28 +12,28 @@
 
 - ヘッダー：既存のヘッダーを維持
 - メインコンテンツエリア：4つのテーブルセクション（水平スクロール対応）
-  1. **収入予算セクション**
-  2. **支出予算セクション**
-  3. **契約中のサブスクセクション**
-  4. **追加候補のサブスクセクション**
+    1. **収入予算セクション**
+    2. **支出予算セクション**
+    3. **契約中のサブスクセクション**
+    4. **追加候補のサブスクセクション**
 
 ### テーブルセクション共通構成
 
 各セクションは以下の要素で構成：
 
 1. **セクションヘッダー**
-   - タイトル（例：「収入」）
-   - フィルターボタン（表示/非表示を切り替え）
-   - 統計情報：合計月額、合計年額、アイテム数
+    - タイトル（例：「収入」）
+    - フィルターボタン（表示/非表示を切り替え）
+    - 統計情報：合計月額、合計年額、アイテム数
 
 2. **テーブルビュー**
-   - 列：カテゴリー、名前、月額、年額、備考
-   - 行：各アイテム
-   - スクロール：テーブル内で縦スクロール可能
+    - 列：カテゴリー、名前、月額、年額、備考
+    - 行：各アイテム
+    - スクロール：テーブル内で縦スクロール可能
 
 3. **追加フォーム**
-   - フォーム内容：カテゴリー（ドロップダウン）、名前、月額、年額、備考
-   - 入力後、行として追加
+    - フォーム内容：カテゴリー（ドロップダウン）、名前、月額、年額、備考
+    - 入力後、行として追加
 
 ## データモデル
 
@@ -156,40 +156,40 @@ interface SubscriptionCandidateStore {
 ### BudgetTable コンポーネント
 
 - Props：
-  - `title: string` - テーブルタイトル
-  - `items: BudgetItemData[]` - テーブル行
-  - `categories: string[]` - カテゴリーリスト
-  - `onAdd: (item: BudgetItemData) => void` - 追加時コールバック
-  - `onUpdate: (id: string, item: Partial<BudgetItemData>) => void` - 更新時コールバック
-  - `onRemove: (id: string) => void` - 削除時コールバック
+    - `title: string` - テーブルタイトル
+    - `items: BudgetItemData[]` - テーブル行
+    - `categories: string[]` - カテゴリーリスト
+    - `onAdd: (item: BudgetItemData) => void` - 追加時コールバック
+    - `onUpdate: (id: string, item: Partial<BudgetItemData>) => void` - 更新時コールバック
+    - `onRemove: (id: string) => void` - 削除時コールバック
 
 ### SubscriptionTable コンポーネント
 
 - Props：
-  - `title: string`
-  - `items: SubscriptionItemData[]`
-  - `categories: string[]`
-  - `onAdd: (item: SubscriptionItemData) => void`
-  - `onUpdate: (id: string, item: Partial<SubscriptionItemData>) => void`
-  - `onRemove: (id: string) => void`
-  - `onMove?: (id: string, target: 'active' | 'candidate') => void` - 移動時コールバック
+    - `title: string`
+    - `items: SubscriptionItemData[]`
+    - `categories: string[]`
+    - `onAdd: (item: SubscriptionItemData) => void`
+    - `onUpdate: (id: string, item: Partial<SubscriptionItemData>) => void`
+    - `onRemove: (id: string) => void`
+    - `onMove?: (id: string, target: 'active' | 'candidate') => void` - 移動時コールバック
 
 ## インタラクション
 
 1. **アイテム追加**
-   - フォーム入力後、Enterキーまたは「追加」ボタンで行として追加
+    - フォーム入力後、Enterキーまたは「追加」ボタンで行として追加
 
 2. **アイテム削除**
-   - 行をスワイプ（左方向）または削除アイコンクリックで削除
-   - 削除確認ダイアログ表示
+    - 行をスワイプ（左方向）または削除アイコンクリックで削除
+    - 削除確認ダイアログ表示
 
 3. **アイテム編集**
-   - セル直接編集またはダイアログ表示
+    - セル直接編集またはダイアログ表示
 
 4. **カテゴリーフィルター**
-   - ドロップダウンで選択
-   - 全て表示がデフォルト
+    - ドロップダウンで選択
+    - 全て表示がデフォルト
 
 5. **移動（サブスクのみ）**
-   - 契約中 ⇔ 追加候補間で移動可能
-   - 移動ボタン表示
+    - 契約中 ⇔ 追加候補間で移動可能
+    - 移動ボタン表示

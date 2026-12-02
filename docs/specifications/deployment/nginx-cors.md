@@ -11,12 +11,12 @@
 Nginx がリバースプロキシとして機能する際、以下の問題が発生することがあります：
 
 1. **CORS プリフライトリクエスト（OPTIONS）が処理されていない**
-   - ブラウザは GET/POST 前に OPTIONS リクエストを送信
-   - OPTIONS に対して正しいレスポンスがないとブロックされる
+    - ブラウザは GET/POST 前に OPTIONS リクエストを送信
+    - OPTIONS に対して正しいレスポンスがないとブロックされる
 
 2. **CORS ヘッダーがプロキシを通す際にドロップされている**
-   - `Access-Control-*` ヘッダーが API サーバーから返っても、Nginx が削除することがある
-   - `proxy_pass_header` で明示的に指定する必要がある
+    - `Access-Control-*` ヘッダーが API サーバーから返っても、Nginx が削除することがある
+    - `proxy_pass_header` で明示的に指定する必要がある
 
 ### 解決方法
 
@@ -83,12 +83,12 @@ location / {
 ### ブラウザの DevTools で確認
 
 1. **Network タブで確認**
-   - API リクエストの **Response Headers** で `Access-Control-*` が存在するか確認
-   - OPTIONS プリフライトが 204 を返しているか確認
+    - API リクエストの **Response Headers** で `Access-Control-*` が存在するか確認
+    - OPTIONS プリフライトが 204 を返しているか確認
 
 2. **Console タブで CORS エラーを確認**
-   - エラーメッセージに「origin」という文字列が含まれているか
-   - どのヘッダーが不足しているか確認
+    - エラーメッセージに「origin」という文字列が含まれているか
+    - どのヘッダーが不足しているか確認
 
 ### Nginx ログで確認
 

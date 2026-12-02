@@ -12,17 +12,17 @@
 
 - カスタム集計の編集・新規作成画面で、各属性に「理想比」を入力できる
 - 入力欄の仕様：
-  - 数値入力フィールド（0以上、上限なし）
-  - 小数第1位まで対応（step: 0.1）
-  - 任意入力（理想比を設定しない属性も可能）
-  - 例：5項目に対して各1を入力 → 各20%が理想割合（1÷(1+1+1+1+1)=20%）
+    - 数値入力フィールド（0以上、上限なし）
+    - 小数第1位まで対応（step: 0.1）
+    - 任意入力（理想比を設定しない属性も可能）
+    - 例：5項目に対して各1を入力 → 各20%が理想割合（1÷(1+1+1+1+1)=20%）
 
 **データ構造**:
 
 - `CustomAggregationAttribute` に `targetRatio?: number` フィールド（比の値）
 - `AggregatedData` に以下フィールドを追加：
-  - `targetRatio?: number` - 理想比（パーセント以外の比の値）
-  - `difference?: number` - 差額：現在の金額 - 理想金額（円）
+    - `targetRatio?: number` - 理想比（パーセント以外の比の値）
+    - `difference?: number` - 差額：現在の金額 - 理想金額（円）
 
 ### 2. 差額の計算と表示
 
@@ -69,8 +69,8 @@ difference = 現在の金額 - 理想金額
 
 - **比率表示モード：** 通常通り比率（%）を表示
 - **差額表示モード：** 差額（金額）を表示
-  - 正の値：`+¥50,000`
-  - 負の値：`¥50,000`（絶対値表示）
+    - 正の値：`+¥50,000`
+    - 負の値：`¥50,000`（絶対値表示）
 
 ### 3. UI配置
 
@@ -122,29 +122,29 @@ difference = 現在の金額 - 理想金額
 ### 修正したファイル
 
 1. **src/types/index.ts**
-   - `AggregatedData` の `difference` を金額型（number）に変更
-   - コメントを更新
+    - `AggregatedData` の `difference` を金額型（number）に変更
+    - コメントを更新
 
 2. **src/components/DonutChart.tsx**
-   - `DonutChartProps` に `showDifference` と `displayMode` を追加
-   - テーブルにtheadを追加してヘッダーを表示
-   - displayModeに応じた差額/比率の表示切り替え
-   - 差額を `formatCurrency()` で金額表示に
+    - `DonutChartProps` に `showDifference` と `displayMode` を追加
+    - テーブルにtheadを追加してヘッダーを表示
+    - displayModeに応じた差額/比率の表示切り替え
+    - 差額を `formatCurrency()` で金額表示に
 
 3. **src/routes/summary/new.tsx & $id/edit.tsx**
-   - 属性設定フォームの理想比入力欄
-   - プレースホルダーを「理想比」に変更
-   - max属性を削除（上限なし）
+    - 属性設定フォームの理想比入力欄
+    - プレースホルダーを「理想比」に変更
+    - max属性を削除（上限なし）
 
 4. **src/routes/summary/index.tsx**
-   - `aggregateCustom()` で差額を金額で計算
-   - 理想比から理想金額を算出する処理を追加
-   - スマホ用の表示モード管理状態（`displayModes`）を追加
-   - 差額表示ボタンの条件付き表示
+    - `aggregateCustom()` で差額を金額で計算
+    - 理想比から理想金額を算出する処理を追加
+    - スマホ用の表示モード管理状態（`displayModes`）を追加
+    - 差額表示ボタンの条件付き表示
 
 5. **src/routes/summary/index.styles.ts**
-   - `toggleButton` スタイルを追加
-   - 既存ボタンの配置調整
+    - `toggleButton` スタイルを追加
+    - 既存ボタンの配置調整
 
 ## 使用例
 
@@ -153,8 +153,8 @@ difference = 現在の金額 - 理想金額
 1. 「カスタム集計を追加」をクリック
 2. 集計名を入力（例：「コア・サテライト」）
 3. 属性を設定：
-   - 属性名：「コア」、理想比：「3」
-   - 属性名：「サテライト」、理想比：「2」
+    - 属性名：「コア」、理想比：「3」
+    - 属性名：「サテライト」、理想比：「2」
 4. 銘柄を各属性に割り当て
 5. 保存
 
