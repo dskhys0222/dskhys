@@ -4,189 +4,36 @@
 
 - **ベースURL**: `http://localhost:3000`
 - **API版数**: v0.0.1
-- **認証**: JWT (JSON Web Token)
+- **認証**: [Better Auth](https://www.better-auth.com)。パスキーでログインし、セッションは httpOnly Cookie（mf-scraper のアップロードのみ API キー）
 - **データ形式**: JSON
 
 ## 🔗 エンドポイント一覧
 
 ### 認証関連
 
-#### ユーザー登録
+`/api/auth/*` は Better Auth が処理します。パスワード認証・サインアップ・リフレッシュトークンはありません。フローの詳細は [認証フロー](../../../../docs/specifications/認証フロー.md) を参照してください。
 
-```txt
-POST /api/auth/register
-```
+| メソッド | エンドポイント                                  | 説明                                                |
+| -------- | ----------------------------------------------- | --------------------------------------------------- |
+| GET      | /api/auth/get-session                           | 現在のセッションとユーザー（未ログインなら `null`） |
+| POST     | /api/auth/sign-out                              | ログアウト                                          |
+| GET      | /api/auth/passkey/generate-register-options     | パスキー登録のオプション（要ログイン）              |
+| POST     | /api/auth/passkey/verify-registration           | パスキーの登録（要ログイン）                        |
+| GET      | /api/auth/passkey/generate-authenticate-options | パスキー認証のオプション                            |
+| POST     | /api/auth/passkey/verify-authentication         | パスキーでログイン                                  |
+| GET      | /api/auth/passkey/list-user-passkeys            | 登録済みパスキー一覧（要ログイン）                  |
+| POST     | /api/auth/passkey/delete-passkey                | パスキーの削除（要ログイン）                        |
+| GET      | /api/auth/magic-link/verify                     | 管理コマンドで発行したログインリンクの検証          |
+| POST     | /api/auth/api-key/create                        | mf-scraper 用 API キーの発行（要ログイン）          |
+| GET      | /api/auth/api-key/list                          | API キー一覧（要ログイン）                          |
+| POST     | /api/auth/api-key/delete                        | API キーの削除（要ログイン）                        |
 
-**リクエストボディ:**
+クライアントは Better Auth のクライアント（`better-auth/client` と `@better-auth/passkey/client`）から呼びます。
 
-```json
-{
-    "name": "テストユーザー",
-    "email": "user@example.com",
-    "password": "password123"
-}
-```
+**保護されたエンドポイントの認証:**
 
-**レスポンス例:**
-
-```json
-{
-    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "user": {
-        "id": 1,
-        "name": "テストユーザー",
-        "email": "user@example.com"
-    }
-}
-```
-
-**エラー例:**
-
-```json
-// 409 Conflict (メールアドレス重複)
-{
-  "error": {
-    "message": "Email already exists"
-  }
-}
-
-// 400 Bad Request (バリデーションエラー)
-{
-  "error": {
-    "message": "Password must be at least 8 characters"
-  }
-}
-```
-
-#### ログイン
-
-```txt
-POST /api/auth/login
-```
-
-**リクエストボディ:**
-
-```json
-{
-    "email": "user@example.com",
-    "password": "password123"
-}
-```
-
-**レスポンス例:**
-
-```json
-{
-    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "user": {
-        "id": 1,
-        "name": "テストユーザー",
-        "email": "user@example.com"
-    }
-}
-```
-
-**エラー例:**
-
-```json
-// 401 Unauthorized (認証失敗)
-{
-  "error": {
-    "message": "Invalid credentials"
-  }
-}
-```
-
-#### ログアウト
-
-```txt
-POST /api/auth/logout
-```
-
-**認証**: 必要 (Bearer Token)
-
-**ヘッダー:**
-
-```
-Authorization: Bearer {accessToken}
-```
-
-**リクエストボディ:**
-
-```json
-{
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-**レスポンス例:**
-
-```json
-{
-    "message": "Logged out successfully"
-}
-```
-
-#### トークンリフレッシュ
-
-```txt
-POST /api/auth/refresh
-```
-
-**リクエストボディ:**
-
-```json
-{
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-**レスポンス例:**
-
-```json
-{
-    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-**エラー例:**
-
-```json
-// 401 Unauthorized (無効なトークン)
-{
-  "error": {
-    "message": "Invalid refresh token"
-  }
-}
-```
-
-#### 現在のユーザー情報取得
-
-```txt
-GET /api/auth/me
-```
-
-**認証**: 必要 (Bearer Token)
-
-**ヘッダー:**
-
-```
-Authorization: Bearer {accessToken}
-```
-
-**レスポンス例:**
-
-```json
-{
-    "id": 1,
-    "name": "テストユーザー",
-    "email": "user@example.com",
-    "created_at": "2025-10-23T12:00:00.000Z"
-}
-```
+- ブラウザ: セッション Cookie（`fetch(url, { credentials: 'include' })`）
+- mf-scraper: `x-api-key: <API キー>` ヘッダー（`POST /api/portfolio/encrypted` のみ）
 
 ### システム関連
 
@@ -393,13 +240,6 @@ const createUser = async (userData) => {
 ```
 
 ## 🔮 今後の実装予定
-
-### 認証機能の拡張
-
-- パスワードリセット機能
-- メール認証
-- ソーシャルログイン (Google, GitHub)
-- 二段階認証 (2FA)
 
 ### レート制限
 

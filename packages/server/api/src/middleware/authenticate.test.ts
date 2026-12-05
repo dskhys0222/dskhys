@@ -1,222 +1,123 @@
 import type { NextFunction, Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateAccessToken } from '../utils/jwt.js';
-import { authenticate } from './authenticate.js';
+import { UnauthorizedError } from '../utils/errors.js';
 
-describe('authenticate middleware', () => {
-    let mockRequest: Partial<Request>;
-    let mockResponse: Partial<Response>;
-    let mockNext: NextFunction;
+const getSession = vi.fn();
+const verifyApiKey = vi.fn();
 
+vi.mock('../auth/auth.js', () => ({
+    auth: { api: { getSession, verifyApiKey } },
+}));
+
+const { authenticate, authenticateWithApiKey } = await import(
+    './authenticate.js'
+);
+
+const run = (
+    middleware: typeof authenticate,
+    headers: Record<string, string> = {}
+) =>
+    new Promise<{ req: Request; error: unknown }>((resolve) => {
+        const req = { headers } as Request;
+        const next: NextFunction = (error?: unknown) => resolve({ error, req });
+        middleware(req, {} as Response, next);
+    });
+
+describe('authenticate', () => {
     beforeEach(() => {
-        mockRequest = {
-            headers: {},
-        };
-        mockResponse = {};
-        mockNext = vi.fn();
         vi.clearAllMocks();
     });
 
-    describe('トークンが提供されている場合', () => {
-        it('有効なトークンでユーザー情報をリクエストに追加する', () => {
-            const payload = { email: 'test@example.com', userId: 1 };
-            const token = generateAccessToken(payload);
+    it('セッションがあれば req.user に数値の userId を入れる', async () => {
+        getSession.mockResolvedValue({ user: { id: '42' } });
 
-            mockRequest.headers = {
-                authorization: `Bearer ${token}`,
-            };
+        const { req, error } = await run(authenticate, { cookie: 'a=b' });
 
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledWith();
-            expect(mockRequest.user).toEqual({
-                email: payload.email,
-                userId: payload.userId,
-            });
-        });
-
-        it('有効なトークンで次のミドルウェアに進む', () => {
-            const payload = { email: 'user@example.com', userId: 2 };
-            const token = generateAccessToken(payload);
-
-            mockRequest.headers = {
-                authorization: `Bearer ${token}`,
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            expect(mockNext).toHaveBeenCalledWith();
-        });
+        expect(error).toBeUndefined();
+        expect(req.user).toEqual({ userId: 42 });
     });
 
-    describe('トークンが提供されていない場合', () => {
-        it('Authorizationヘッダーがない場合はエラーを返す', () => {
-            mockRequest.headers = {};
+    it('セッションがなければ 401', async () => {
+        getSession.mockResolvedValue(null);
 
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
+        const { req, error } = await run(authenticate);
 
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.message).toBe('No token provided');
-            expect(error.statusCode).toBe(401);
-        });
-
-        it('Bearerスキームがない場合はエラーを返す', () => {
-            mockRequest.headers = {
-                authorization: 'InvalidScheme token123',
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.message).toBe('No token provided');
-            expect(error.statusCode).toBe(401);
-        });
-
-        it('トークンが空の場合はエラーを返す', () => {
-            mockRequest.headers = {
-                authorization: 'Bearer ',
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.statusCode).toBe(401);
-        });
+        expect(error).toBeInstanceOf(UnauthorizedError);
+        expect(req.user).toBeUndefined();
     });
 
-    describe('無効なトークンの場合', () => {
-        it('無効な形式のトークンでエラーを返す', () => {
-            mockRequest.headers = {
-                authorization: 'Bearer invalid-token',
-            };
+    it('user.id が数値でなければ 401', async () => {
+        getSession.mockResolvedValue({ user: { id: 'abc' } });
 
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
+        const { error } = await run(authenticate);
 
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.message).toBe('Token verification failed');
-            expect(error.statusCode).toBe(401);
-        });
-
-        it('改ざんされたトークンでエラーを返す', () => {
-            const payload = { email: 'test@example.com', userId: 1 };
-            const token = generateAccessToken(payload);
-            const tamperedToken = `${token.slice(0, -5)}xxxxx`;
-
-            mockRequest.headers = {
-                authorization: `Bearer ${tamperedToken}`,
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.statusCode).toBe(401);
-        });
+        expect(error).toBeInstanceOf(UnauthorizedError);
     });
 
-    describe('エッジケース', () => {
-        it('Authorizationヘッダーが小文字の場合も動作する', () => {
-            const payload = { email: 'test@example.com', userId: 1 };
-            const token = generateAccessToken(payload);
+    it('getSession が例外を投げたら 401', async () => {
+        getSession.mockRejectedValue(new Error('db down'));
 
-            mockRequest.headers = {
-                authorization: `Bearer ${token}`,
-            };
+        const { error } = await run(authenticate);
 
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
+        expect(error).toBeInstanceOf(UnauthorizedError);
+    });
+});
 
-            expect(mockNext).toHaveBeenCalledWith();
-            expect(mockRequest.user).toBeDefined();
+describe('authenticateWithApiKey', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('有効な API キーなら所有者の userId を入れる', async () => {
+        verifyApiKey.mockResolvedValue({
+            error: null,
+            key: { referenceId: '7' },
+            valid: true,
         });
 
-        it('Bearerの後に複数のスペースがある場合も動作する', () => {
-            const payload = { email: 'test@example.com', userId: 1 };
-            const token = generateAccessToken(payload);
-
-            mockRequest.headers = {
-                authorization: `Bearer  ${token}`, // スペース2つ
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            // "Bearer "の7文字分を削除するため、スペースが2つあるとトークンが不正になる
-            expect(mockNext).toHaveBeenCalledTimes(1);
-            const error = (mockNext as ReturnType<typeof vi.fn>).mock
-                .calls[0][0];
-            expect(error).toBeDefined();
-            expect(error.statusCode).toBe(401);
+        const { req, error } = await run(authenticateWithApiKey, {
+            'x-api-key': 'dskhys_key',
         });
 
-        it('異なるユーザーIDとメールアドレスでも動作する', () => {
-            const payload = { email: 'admin@example.com', userId: 999 };
-            const token = generateAccessToken(payload);
-
-            mockRequest.headers = {
-                authorization: `Bearer ${token}`,
-            };
-
-            authenticate(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockNext).toHaveBeenCalledWith();
-            expect(mockRequest.user).toEqual({
-                email: 'admin@example.com',
-                userId: 999,
-            });
+        expect(verifyApiKey).toHaveBeenCalledWith({
+            body: { key: 'dskhys_key' },
         });
+        expect(error).toBeUndefined();
+        expect(req.user).toEqual({ userId: 7 });
+        expect(getSession).not.toHaveBeenCalled();
+    });
+
+    it('無効な API キーなら 401（セッションにはフォールバックしない）', async () => {
+        verifyApiKey.mockResolvedValue({
+            error: { code: 'INVALID_API_KEY' },
+            key: null,
+            valid: false,
+        });
+
+        const { error } = await run(authenticateWithApiKey, {
+            'x-api-key': 'bad',
+        });
+
+        expect(error).toBeInstanceOf(UnauthorizedError);
+        expect(getSession).not.toHaveBeenCalled();
+    });
+
+    it('verifyApiKey が例外を投げたら 401', async () => {
+        verifyApiKey.mockRejectedValue(new Error('rate limited'));
+
+        const { error } = await run(authenticateWithApiKey, {
+            'x-api-key': 'k',
+        });
+
+        expect(error).toBeInstanceOf(UnauthorizedError);
+    });
+
+    it('API キーがなければセッションで認証する', async () => {
+        getSession.mockResolvedValue({ user: { id: '3' } });
+
+        const { req } = await run(authenticateWithApiKey);
+
+        expect(verifyApiKey).not.toHaveBeenCalled();
+        expect(req.user).toEqual({ userId: 3 });
     });
 });

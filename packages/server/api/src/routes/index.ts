@@ -1,6 +1,5 @@
 import type { Router as ExpressRouter } from 'express';
 import { Router } from 'express';
-import { authRoutes } from './auth.js';
 import { budgetRoutes } from './budget.js';
 import { itemRoutes } from './item.js';
 import { portfolioRoutes } from './portfolio.js';
@@ -16,9 +15,6 @@ router.get('/', (_req, res) => {
         version: '0.0.1',
     });
 });
-
-// 認証ルート
-router.use('/auth', authRoutes);
 
 // ユーザールート
 router.use('/users', userRoutes);

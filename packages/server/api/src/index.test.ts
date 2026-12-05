@@ -1,35 +1,8 @@
-import cors from 'cors';
-import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { errorHandler } from './middleware/errorHandler.js';
-import { router } from './routes/index.js';
-
-// index.ts と同じようにアプリをセットアップ
-const createApp = () => {
-    const app = express();
-
-    // ミドルウェア
-    app.use(cors());
-    app.use(express.json());
-
-    // ルーティング
-    app.use('/api', router);
-
-    // エラーハンドリング
-    app.use(errorHandler);
-
-    // ヘルスチェック
-    app.get('/health', (_req, res) => {
-        res.json({ status: 'OK', timestamp: new Date().toISOString() });
-    });
-
-    return app;
-};
+import { app } from './app.js';
 
 describe('Application Integration', () => {
-    const app = createApp();
-
     it('ヘルスチェックエンドポイントが正常に動作する', async () => {
         const response = await request(app).get('/health').expect(200);
 
@@ -51,11 +24,24 @@ describe('Application Integration', () => {
         expect(response.status).toBe(404);
     });
 
-    it('CORSが有効になっている', async () => {
+    it('クライアントのサブドメインには Cookie 付きの CORS を許可する', async () => {
         const response = await request(app)
             .get('/health')
-            .set('Origin', 'http://example.com');
+            .set('Origin', 'https://budget.example.test');
 
-        expect(response.headers['access-control-allow-origin']).toBeDefined();
+        expect(response.headers['access-control-allow-origin']).toBe(
+            'https://budget.example.test'
+        );
+        expect(response.headers['access-control-allow-credentials']).toBe(
+            'true'
+        );
+    });
+
+    it('他のドメインには CORS を許可しない', async () => {
+        const response = await request(app)
+            .get('/health')
+            .set('Origin', 'https://evil.example.com');
+
+        expect(response.headers['access-control-allow-origin']).toBeUndefined();
     });
 });

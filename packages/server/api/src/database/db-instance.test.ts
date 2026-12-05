@@ -10,9 +10,8 @@ describe('Database Instance', () => {
         const db = getDatabase();
 
         expect(db).toBeDefined();
-        expect(typeof db.run).toBe('function');
-        expect(typeof db.get).toBe('function');
-        expect(typeof db.all).toBe('function');
+        expect(typeof db.prepare).toBe('function');
+        expect(typeof db.exec).toBe('function');
     });
 
     it('同じインスタンスを返す (シングルトン)', () => {

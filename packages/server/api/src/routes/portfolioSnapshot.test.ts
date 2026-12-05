@@ -1,12 +1,9 @@
 import express from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { runQuery } from '../database/connection.js';
-import { db } from '../database/db-instance.js';
 import { errorHandler } from '../middleware/errorHandler.js';
-import { insertUser } from '../repository/usersRepository.js';
-import { generateAccessToken } from '../utils/jwt.js';
-import { hashPassword } from '../utils/password.js';
+import { createTestUser, loginAs } from '../test-utils/auth.js';
 import { portfolioRoutes } from './portfolio.js';
 
 const app = express();
@@ -17,46 +14,9 @@ app.use(errorHandler);
 const testUser = {
     email: 'snapshot-test@example.com',
     name: 'Snapshot Test User',
-    password: 'password123',
 };
 
-let testUserId: number;
-let testAccessToken: string;
-
-const initTestDatabase = async (): Promise<void> => {
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS portfolio_snapshots (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL UNIQUE,
-      iv TEXT NOT NULL,
-      encrypted_data TEXT NOT NULL,
-      auth_tag TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-};
+let testCookie: string;
 
 const cleanTestDatabase = async (): Promise<void> => {
     await runQuery('DELETE FROM portfolio_snapshots').match(
@@ -73,50 +33,12 @@ const cleanTestDatabase = async (): Promise<void> => {
     );
 };
 
-const closeTestDatabase = (): Promise<void> =>
-    new Promise((resolve, reject) => {
-        db.close((err) => {
-            if (err) {
-                reject(err);
-                return;
-            }
-            resolve();
-        });
-    });
-
 describe('Portfolio Snapshot Routes', () => {
-    beforeAll(async () => {
-        await initTestDatabase();
-    });
-
     beforeEach(async () => {
         await cleanTestDatabase();
 
-        const passwordHashResult = await hashPassword(testUser.password);
-        if (passwordHashResult.isErr()) {
-            throw passwordHashResult.error;
-        }
-        const result = await insertUser(
-            testUser.name,
-            testUser.email,
-            passwordHashResult.value
-        );
-        result.match(
-            (res) => {
-                testUserId = res.lastID;
-                testAccessToken = generateAccessToken({
-                    userId: testUserId,
-                    email: testUser.email,
-                });
-            },
-            (error) => {
-                throw error;
-            }
-        );
-    });
-
-    afterAll(async () => {
-        await closeTestDatabase();
+        await createTestUser(testUser.email, testUser.name);
+        testCookie = await loginAs(testUser.email);
     });
 
     const validPayload = {
@@ -135,7 +57,7 @@ describe('Portfolio Snapshot Routes', () => {
         it('データなしのGETは404を返す', async () => {
             const response = await request(app)
                 .get('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(response.status).toBe(404);
         });
@@ -143,12 +65,12 @@ describe('Portfolio Snapshot Routes', () => {
         it('データありのGETは200とデータを返す', async () => {
             await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             const response = await request(app)
                 .get('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(response.status).toBe(200);
             expect(response.body.data).toBe(validPayload.data);
@@ -170,7 +92,7 @@ describe('Portfolio Snapshot Routes', () => {
         it('初回PUTは201を返す', async () => {
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             expect(response.status).toBe(201);
@@ -180,7 +102,7 @@ describe('Portfolio Snapshot Routes', () => {
         it('2回目PUTは200を返す', async () => {
             await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             const updatedPayload = {
@@ -189,7 +111,7 @@ describe('Portfolio Snapshot Routes', () => {
             };
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(updatedPayload);
 
             expect(response.status).toBe(200);
@@ -199,12 +121,12 @@ describe('Portfolio Snapshot Routes', () => {
         it('clientUpdatedAtなしの場合は楽観的ロックを適用しない', async () => {
             await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ ...validPayload, data: 'dXBkYXRlZA==' });
 
             expect(response.status).toBe(200);
@@ -213,19 +135,19 @@ describe('Portfolio Snapshot Routes', () => {
         it('clientUpdatedAtが指定され衝突がない場合は正常にupsertされる', async () => {
             const firstRes = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
             expect(firstRes.status).toBe(201);
 
             // 更新後のupdated_atを取得
             const getRes = await request(app)
                 .get('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
             const updatedAt = getRes.body.updatedAt;
 
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({
                     ...validPayload,
                     data: 'dXBkYXRlZA==',
@@ -238,13 +160,13 @@ describe('Portfolio Snapshot Routes', () => {
         it('楽観的ロック衝突のPUTは409を返す', async () => {
             await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             // サーバー上の updated_at より古い clientUpdatedAt を指定
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({
                     ...validPayload,
                     data: 'dXBkYXRlZA==',
@@ -257,7 +179,7 @@ describe('Portfolio Snapshot Routes', () => {
         it('必須フィールドが欠けている場合は400を返す', async () => {
             const response = await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ iv: 'test-iv' });
 
             expect(response.status).toBe(400);
@@ -276,19 +198,19 @@ describe('Portfolio Snapshot Routes', () => {
         it('認証済みユーザーはスナップショットを削除できる', async () => {
             await request(app)
                 .put('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             const response = await request(app)
                 .delete('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(response.status).toBe(204);
 
             // 削除後はGETで404
             const getResponse = await request(app)
                 .get('/api/portfolio/snapshot')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
             expect(getResponse.status).toBe(404);
         });
     });
