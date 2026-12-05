@@ -26,9 +26,9 @@ packages/
 
 - Runtime: Node.js 24
 - Framework: Express 5
-- Database: SQLite3 (raw, no ORM)
+- Database: SQLite via node:sqlite (raw, no ORM)
 - Validation: Zod 4
-- Auth: JWT + bcrypt
+- Auth: Better Auth (passkey only, session cookie; API key for mf-scraper)
 - Error handling: neverthrow (Result type)
 - Testing: Vitest + Supertest
 

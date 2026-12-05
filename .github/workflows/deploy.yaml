@@ -232,9 +232,7 @@ jobs:
                   SSH_PORT: ${{ secrets.SSH_PORT }}
                   DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
                   IMAGE_TAG: ${{ needs.build_api.outputs.tag }}
-                  JWT_SECRET: ${{ secrets.JWT_SECRET }}
-                  JWT_ACCESS_EXPIRATION: ${{ secrets.JWT_ACCESS_EXPIRATION }}
-                  JWT_REFRESH_EXPIRATION: ${{ secrets.JWT_REFRESH_EXPIRATION }}
+                  AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
                   ALLOWED_DOMAIN: ${{ secrets.ALLOWED_DOMAIN }}
                   CORS_WHITELIST: ${{ secrets.CORS_WHITELIST }}
               run: |
@@ -256,26 +254,15 @@ jobs:
                     cd ${DEPLOY_PATH}
                     touch .env
                     
-                    # Update JWT_SECRET
-                    if grep -q '^JWT_SECRET=' .env; then
-                      sed -i 's|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET}|' .env
+                    # Update AUTH_SECRET
+                    if grep -q '^AUTH_SECRET=' .env; then
+                      sed -i 's|^AUTH_SECRET=.*|AUTH_SECRET=${AUTH_SECRET}|' .env
                     else
-                      echo 'JWT_SECRET=${JWT_SECRET}' >> .env
+                      echo 'AUTH_SECRET=${AUTH_SECRET}' >> .env
                     fi
-                    
-                    # Update JWT_ACCESS_EXPIRATION
-                    if grep -q '^JWT_ACCESS_EXPIRATION=' .env; then
-                      sed -i 's|^JWT_ACCESS_EXPIRATION=.*|JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION}|' .env
-                    else
-                      echo 'JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION}' >> .env
-                    fi
-                    
-                    # Update JWT_REFRESH_EXPIRATION
-                    if grep -q '^JWT_REFRESH_EXPIRATION=' .env; then
-                      sed -i 's|^JWT_REFRESH_EXPIRATION=.*|JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION}|' .env
-                    else
-                      echo 'JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION}' >> .env
-                    fi
+
+                    # Remove settings of the old JWT auth
+                    sed -i '/^JWT_SECRET=/d; /^JWT_ACCESS_EXPIRATION=/d; /^JWT_REFRESH_EXPIRATION=/d' .env
                     
                     # Update IMAGE_TAG
                     if grep -q '^IMAGE_TAG=' .env; then

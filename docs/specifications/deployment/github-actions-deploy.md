@@ -47,13 +47,11 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 
 ### アプリケーション設定
 
-| シークレット名           | 説明                             | 例                             |
-| ------------------------ | -------------------------------- | ------------------------------ |
-| `JWT_SECRET`             | JWT 署名用秘密鍵                 | `your-secret-key-min-32-chars` |
-| `JWT_ACCESS_EXPIRATION`  | アクセストークン有効期限         | `15m`                          |
-| `JWT_REFRESH_EXPIRATION` | リフレッシュトークン有効期限     | `30d`                          |
-| `ALLOWED_DOMAIN`         | CORS 許可ドメイン                | `example.com`                  |
-| `CORS_WHITELIST`         | 追加許可オリジン（カンマ区切り） | `https://external.com`         |
+| シークレット名   | 説明                                          | 例                            |
+| ---------------- | --------------------------------------------- | ----------------------------- |
+| `AUTH_SECRET`    | 認証のセッション署名・暗号化用（32 文字以上） | `openssl rand -hex 32` の出力 |
+| `ALLOWED_DOMAIN` | CORS 許可ドメイン                             | `example.com`                 |
+| `CORS_WHITELIST` | 追加許可オリジン（カンマ区切り）              | `https://external.com`        |
 
 ### SSL セットアップ用（setup-ssl.yaml のみ）
 
@@ -77,9 +75,7 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 2. Docker Hub にプッシュ
 3. サーバーに `compose.yaml` を転送
 4. `.env` ファイルを更新：
-    - `JWT_SECRET`
-    - `JWT_ACCESS_EXPIRATION`
-    - `JWT_REFRESH_EXPIRATION`
+    - `AUTH_SECRET`（旧方式の `JWT_*` は削除）
     - `IMAGE_TAG`
     - `ALLOWED_DOMAIN`
     - `CORS_WHITELIST`
@@ -146,9 +142,7 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 
 ```bash
 # API 設定
-JWT_SECRET=your-secret-key
-JWT_ACCESS_EXPIRATION=15m
-JWT_REFRESH_EXPIRATION=30d
+AUTH_SECRET=your-secret-min-32-chars
 
 # CORS 設定
 ALLOWED_DOMAIN=example.com

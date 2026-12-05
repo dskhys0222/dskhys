@@ -6,9 +6,7 @@ services:
         environment:
             - NODE_ENV=production
             - PORT=3000
-            - JWT_SECRET=${JWT_SECRET}
-            - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
-            - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
+            - AUTH_SECRET=${AUTH_SECRET:?AUTH_SECRET is required}
             - DATABASE_PATH=/app/data/database.sqlite
             - ALLOWED_DOMAIN=${ALLOWED_DOMAIN:-localhost}
             - CORS_WHITELIST=${CORS_WHITELIST:-}

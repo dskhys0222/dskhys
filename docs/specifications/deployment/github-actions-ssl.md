@@ -23,18 +23,16 @@ GitHub Actions を使用した SSL 証明書の初回セットアップワーク
 
 ### 既存シークレット（参照）
 
-| シークレット名           | 説明                         |
-| ------------------------ | ---------------------------- |
-| `SSH_PRIVATE_KEY`        | SSH 秘密鍵                   |
-| `SSH_HOST`               | サーバーホスト名/IP          |
-| `SSH_USER`               | SSH ユーザー名               |
-| `SSH_PORT`               | SSH ポート                   |
-| `DEPLOY_PATH`            | デプロイ先パス               |
-| `JWT_SECRET`             | JWT 署名用秘密鍵             |
-| `JWT_ACCESS_EXPIRATION`  | アクセストークン有効期限     |
-| `JWT_REFRESH_EXPIRATION` | リフレッシュトークン有効期限 |
-| `DOCKER_USERNAME`        | Docker Hub ユーザー名        |
-| `DOCKER_PASSWORD`        | Docker Hub パスワード        |
+| シークレット名    | 説明                                          |
+| ----------------- | --------------------------------------------- |
+| `SSH_PRIVATE_KEY` | SSH 秘密鍵                                    |
+| `SSH_HOST`        | サーバーホスト名/IP                           |
+| `SSH_USER`        | SSH ユーザー名                                |
+| `SSH_PORT`        | SSH ポート                                    |
+| `DEPLOY_PATH`     | デプロイ先パス                                |
+| `AUTH_SECRET`     | 認証のセッション署名・暗号化用（32 文字以上） |
+| `DOCKER_USERNAME` | Docker Hub ユーザー名                         |
+| `DOCKER_PASSWORD` | Docker Hub パスワード                         |
 
 ## ワークフロー実行ステップ
 

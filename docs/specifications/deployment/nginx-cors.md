@@ -109,7 +109,7 @@ API サーバーが CORS ヘッダーを正しく返しているか確認：
 curl -H "Origin: https://budget.example.com" \
      -H "Access-Control-Request-Method: POST" \
      -X OPTIONS \
-     https://example.com/api/auth/login
+     https://example.com/api/auth/get-session
 
 # レスポンスに CORS ヘッダーが含まれているか確認
 # Access-Control-Allow-Origin: https://budget.example.com
