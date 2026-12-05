@@ -13,9 +13,13 @@ import {
 useStocksStore.getState().loadStocks();
 useSettingsStore.getState().loadSettings();
 useCustomAggregationsStore.getState().loadCustomAggregations();
-useMFDataStore.getState().loadTokens();
+useMFDataStore.getState().loadAuthState();
 useMFDataStore.getState().loadEncryptionKey();
 useMFDataStore.getState().loadSyncConfig();
+// ログインリンクから戻ってきたときなどに、サーバーのセッション状態に合わせる
+useMFDataStore
+    .getState()
+    .refreshSession(useMFDataStore.getState().syncConfig.apiUrl);
 
 // Create a new router instance
 const router = createRouter({

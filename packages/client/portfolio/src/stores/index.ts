@@ -7,6 +7,7 @@ import type {
     Stock,
     StockMapping,
 } from '@/types';
+import { apiFetch, getAuthClient, guessApiUrl } from '@/utils/authClient';
 import { decryptPortfolioData } from '@/utils/crypto';
 import { createInitialMappings } from '@/utils/mf-mapping';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/utils/storage';
@@ -196,8 +197,17 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
 const MF_ENCRYPTION_KEY_STORAGE_KEY = 'portfolio-mf-encryption-key';
 const MF_MAPPINGS_STORAGE_KEY = 'portfolio-mf-mappings';
 const MF_SYNC_CONFIG_STORAGE_KEY = 'portfolio-mf-sync-config';
-const MF_ACCESS_TOKEN_STORAGE_KEY = 'portfolio-mf-access-token';
-const MF_REFRESH_TOKEN_STORAGE_KEY = 'portfolio-mf-refresh-token';
+const AUTH_STATE_STORAGE_KEY = 'portfolio-auth-state';
+/** パスワード + JWT 時代にトークンを保存していたキー（読み込み時に消す） */
+const LEGACY_TOKEN_STORAGE_KEYS = [
+    'portfolio-mf-access-token',
+    'portfolio-mf-refresh-token',
+];
+
+interface AuthState {
+    isAuthenticated: boolean;
+    email: string | null;
+}
 
 interface MFSyncConfig {
     apiUrl: string;
@@ -208,10 +218,10 @@ interface MFDataStore {
     mfData: MFPortfolioData | null;
     /** 暗号化キー（ローカルストレージに保存） */
     encryptionKey: string;
-    /** アクセストークン */
-    accessToken: string;
-    /** リフレッシュトークン */
-    refreshToken: string;
+    /** ログイン中か（オフラインでも UI を出し分けられるよう、最後に確認した状態を保持する） */
+    isAuthenticated: boolean;
+    /** ログイン中のメールアドレス */
+    email: string | null;
     /** 読み込み中フラグ */
     isLoading: boolean;
     /** エラーメッセージ */
@@ -225,20 +235,18 @@ interface MFDataStore {
     setEncryptionKey: (key: string) => void;
     /** 暗号化キーを読み込み */
     loadEncryptionKey: () => void;
-    /** APIにログイン */
-    login: (
-        apiUrl: string,
-        username: string,
-        password: string
-    ) => Promise<boolean>;
-    /** トークンを読み込み */
-    loadTokens: () => void;
+    /** パスキーでログイン */
+    signInWithPasskey: (apiUrl: string) => Promise<boolean>;
+    /** サーバーのセッション状態に合わせる */
+    refreshSession: (apiUrl: string) => Promise<void>;
+    /** 保存済みのログイン状態を読み込み */
+    loadAuthState: () => void;
     /** ログアウト */
-    logout: () => void;
-    /** リフレッシュトークンでアクセストークンを更新 */
-    refreshAccessToken: (apiUrl: string) => Promise<boolean>;
+    logout: (apiUrl: string) => Promise<void>;
+    /** セッション切れ（401）を受けてログアウト状態にする */
+    markSignedOut: () => void;
     /** APIから暗号化データを取得して復号 */
-    fetchAndDecrypt: (apiUrl: string, token: string) => Promise<void>;
+    fetchAndDecrypt: (apiUrl: string) => Promise<void>;
     /** データをクリア */
     clearMFData: () => void;
     /** マッピングを読み込み */
@@ -266,8 +274,8 @@ interface MFDataStore {
 export const useMFDataStore = create<MFDataStore>((set, get) => ({
     mfData: null,
     encryptionKey: '',
-    accessToken: '',
-    refreshToken: '',
+    isAuthenticated: false,
+    email: null,
     isLoading: false,
     error: null,
     mappings: [],
@@ -286,112 +294,69 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
         set({ encryptionKey: key });
     },
 
-    login: async (apiUrl: string, username: string, password: string) => {
+    signInWithPasskey: async (apiUrl: string) => {
         set({ isLoading: true, error: null });
-
         try {
-            const response = await fetch(`${apiUrl}/api/auth/login`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email: username, password }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || 'ログインに失敗しました');
-            }
-
-            const data = await response.json();
-            const { accessToken, refreshToken } = data;
-
-            set({ accessToken, refreshToken });
-            saveToLocalStorage(MF_ACCESS_TOKEN_STORAGE_KEY, accessToken);
-            saveToLocalStorage(MF_REFRESH_TOKEN_STORAGE_KEY, refreshToken);
-
-            return true;
-        } catch (e) {
-            const errorMessage =
-                e instanceof Error ? e.message : 'ログインに失敗しました';
-            set({ error: errorMessage });
-            return false;
-        } finally {
-            set({ isLoading: false });
-        }
-    },
-
-    loadTokens: () => {
-        const accessToken = loadFromLocalStorage<string>(
-            MF_ACCESS_TOKEN_STORAGE_KEY,
-            ''
-        );
-        const refreshToken = loadFromLocalStorage<string>(
-            MF_REFRESH_TOKEN_STORAGE_KEY,
-            ''
-        );
-        set({ accessToken, refreshToken });
-    },
-
-    logout: () => {
-        set({ accessToken: '', refreshToken: '', mfData: null });
-        saveToLocalStorage(MF_ACCESS_TOKEN_STORAGE_KEY, '');
-        saveToLocalStorage(MF_REFRESH_TOKEN_STORAGE_KEY, '');
-    },
-
-    refreshAccessToken: async (apiUrl: string) => {
-        const { refreshToken } = get();
-
-        if (!refreshToken) {
-            set({ error: 'リフレッシュトークンが見つかりません' });
-            return false;
-        }
-
-        set({ isLoading: true, error: null });
-
-        try {
-            const response = await fetch(`${apiUrl}/api/auth/refresh`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ refreshToken }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                if (response.status === 401) {
-                    set({ accessToken: '', refreshToken: '', mfData: null });
-                    saveToLocalStorage(MF_ACCESS_TOKEN_STORAGE_KEY, '');
-                    saveToLocalStorage(MF_REFRESH_TOKEN_STORAGE_KEY, '');
-                }
+            const { error } = await getAuthClient(apiUrl).signIn.passkey();
+            if (error) {
                 throw new Error(
-                    errorData.error || 'トークンリフレッシュに失敗しました'
+                    error.message ?? 'パスキーでのログインに失敗しました'
                 );
             }
-
-            const data = await response.json();
-            const newAccessToken = data.accessToken;
-            const newRefreshToken = data.refreshToken;
-
-            set({ accessToken: newAccessToken, refreshToken: newRefreshToken });
-            saveToLocalStorage(MF_ACCESS_TOKEN_STORAGE_KEY, newAccessToken);
-            saveToLocalStorage(MF_REFRESH_TOKEN_STORAGE_KEY, newRefreshToken);
-
-            return true;
+            await get().refreshSession(apiUrl);
+            return get().isAuthenticated;
         } catch (e) {
-            const errorMessage =
-                e instanceof Error
-                    ? e.message
-                    : 'トークンリフレッシュに失敗しました';
-            set({ error: errorMessage });
+            set({
+                error:
+                    e instanceof Error ? e.message : 'ログインに失敗しました',
+            });
             return false;
         } finally {
             set({ isLoading: false });
         }
     },
 
-    fetchAndDecrypt: async (apiUrl: string, token: string) => {
+    refreshSession: async (apiUrl: string) => {
+        if (!apiUrl) return;
+        const { data, error } = await getAuthClient(apiUrl).getSession();
+        // 通信できないとき（オフラインなど）は状態を変えない
+        if (error) return;
+        const state: AuthState = {
+            email: data?.user.email ?? null,
+            isAuthenticated: data != null,
+        };
+        set(state);
+        saveToLocalStorage(AUTH_STATE_STORAGE_KEY, state);
+    },
+
+    loadAuthState: () => {
+        for (const key of LEGACY_TOKEN_STORAGE_KEYS) {
+            localStorage.removeItem(key);
+        }
+        set(
+            loadFromLocalStorage<AuthState>(AUTH_STATE_STORAGE_KEY, {
+                email: null,
+                isAuthenticated: false,
+            })
+        );
+    },
+
+    logout: async (apiUrl: string) => {
+        if (apiUrl) {
+            await getAuthClient(apiUrl)
+                .signOut()
+                .catch(() => undefined);
+        }
+        get().markSignedOut();
+    },
+
+    markSignedOut: () => {
+        const state: AuthState = { email: null, isAuthenticated: false };
+        set({ ...state, mfData: null });
+        saveToLocalStorage(AUTH_STATE_STORAGE_KEY, state);
+    },
+
+    fetchAndDecrypt: async (apiUrl: string) => {
         const { encryptionKey } = get();
 
         if (!encryptionKey) {
@@ -402,27 +367,13 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
         set({ isLoading: true, error: null });
 
         try {
-            let response = await fetch(`${apiUrl}/api/portfolio/encrypted`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+            const response = await apiFetch(apiUrl, '/api/portfolio/encrypted');
 
-            // accessToken が期限切れの場合、リフレッシュしてリトライ
             if (response.status === 401) {
-                const refreshed = await get().refreshAccessToken(apiUrl);
-                if (!refreshed) {
-                    throw new Error(
-                        'トークンのリフレッシュに失敗しました。再度ログインしてください。'
-                    );
-                }
-
-                const newAccessToken = get().accessToken;
-                response = await fetch(`${apiUrl}/api/portfolio/encrypted`, {
-                    headers: {
-                        Authorization: `Bearer ${newAccessToken}`,
-                    },
-                });
+                get().markSignedOut();
+                throw new Error(
+                    'ログインの有効期限が切れました。再度ログインしてください。'
+                );
             }
 
             if (!response.ok) {
@@ -579,7 +530,12 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
             MF_SYNC_CONFIG_STORAGE_KEY,
             { apiUrl: '' }
         );
-        set({ syncConfig: config });
+        set({
+            syncConfig: {
+                ...config,
+                apiUrl: config.apiUrl || guessApiUrl(window.location),
+            },
+        });
     },
 
     saveSyncConfig: (config: MFSyncConfig) => {

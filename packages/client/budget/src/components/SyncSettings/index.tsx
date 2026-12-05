@@ -1,16 +1,16 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { useAuthStore } from '@/store/authStore';
+import { useCallback, useEffect, useState } from 'react';
+import { getAuthClient, useAuthStore } from '@/store/authStore';
 import { useBudgetSyncStore } from '@/store/budgetSyncStore';
 import { css } from '../../../styled-system/css';
 
-const loginSchema = z.object({
-    email: z.string().email('有効なメールアドレスを入力してください'),
-    password: z.string().min(1, 'パスワードを入力してください'),
-});
+interface PasskeyItem {
+    id: string;
+    name?: string | null;
+    createdAt: Date | string;
+}
 
-type LoginForm = z.infer<typeof loginSchema>;
+const errorMessage = (e: unknown, fallback: string) =>
+    e instanceof Error ? e.message : fallback;
 
 const styles = {
     section: css({
@@ -122,8 +122,6 @@ const styles = {
 export function SyncSettings() {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const apiUrl = useAuthStore((s) => s.apiUrl);
-    const login = useAuthStore((s) => s.login);
-    const logout = useAuthStore((s) => s.logout);
     const setApiUrl = useAuthStore((s) => s.setApiUrl);
 
     const encryptionKey = useBudgetSyncStore((s) => s.encryptionKey);
@@ -134,24 +132,6 @@ export function SyncSettings() {
     const pull = useBudgetSyncStore((s) => s.pull);
     const setEncryptionKey = useBudgetSyncStore((s) => s.setEncryptionKey);
     const clearError = useBudgetSyncStore((s) => s.clearError);
-
-    const {
-        register,
-        handleSubmit,
-        formState: { errors, isSubmitting },
-        setError,
-    } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
-
-    const onLogin = async (data: LoginForm) => {
-        try {
-            await login(data.email, data.password);
-        } catch (e) {
-            setError('root', {
-                message:
-                    e instanceof Error ? e.message : 'ログインに失敗しました',
-            });
-        }
-    };
 
     const formattedLastSync = lastSyncedAt
         ? new Date(lastSyncedAt).toLocaleString('ja-JP')
@@ -184,95 +164,10 @@ export function SyncSettings() {
                 </div>
             </div>
 
-            {/* ログイン / ログアウト */}
+            {/* ログイン / パスキー */}
             <div className={styles.section}>
                 <div className={styles.sectionTitle}>認証</div>
-
-                {isAuthenticated ? (
-                    <div
-                        className={css({
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '3',
-                        })}
-                    >
-                        <div className={styles.infoText}>ログイン中です。</div>
-                        <div>
-                            <button
-                                type="button"
-                                className={styles.dangerButton}
-                                onClick={() => logout()}
-                            >
-                                ログアウト
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <form
-                        onSubmit={handleSubmit(onLogin)}
-                        className={css({
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '3',
-                        })}
-                        noValidate
-                    >
-                        <div className={styles.row}>
-                            <label
-                                className={styles.label}
-                                htmlFor="login-email"
-                            >
-                                メールアドレス
-                            </label>
-                            <input
-                                id="login-email"
-                                type="email"
-                                className={styles.input}
-                                autoComplete="email"
-                                {...register('email')}
-                            />
-                            {errors.email && (
-                                <span className={styles.errorText}>
-                                    {errors.email.message}
-                                </span>
-                            )}
-                        </div>
-                        <div className={styles.row}>
-                            <label
-                                className={styles.label}
-                                htmlFor="login-password"
-                            >
-                                パスワード
-                            </label>
-                            <input
-                                id="login-password"
-                                type="password"
-                                className={styles.input}
-                                autoComplete="current-password"
-                                {...register('password')}
-                            />
-                            {errors.password && (
-                                <span className={styles.errorText}>
-                                    {errors.password.message}
-                                </span>
-                            )}
-                        </div>
-                        {errors.root && (
-                            <span className={styles.errorText}>
-                                {errors.root.message}
-                            </span>
-                        )}
-                        <div>
-                            <button
-                                type="submit"
-                                className={styles.button}
-                                disabled={isSubmitting}
-                            >
-                                {isSubmitting ? 'ログイン中...' : 'ログイン'}
-                            </button>
-                        </div>
-                    </form>
-                )}
+                {isAuthenticated ? <PasskeyManager /> : <PasskeySignIn />}
             </div>
 
             {/* 暗号化キー設定 */}
@@ -366,6 +261,198 @@ export function SyncSettings() {
                         {isSyncing ? '同期中...' : 'サーバーから復元'}
                     </button>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+function PasskeySignIn() {
+    const signInWithPasskey = useAuthStore((s) => s.signInWithPasskey);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const onSignIn = async () => {
+        setIsSubmitting(true);
+        setError(null);
+        try {
+            await signInWithPasskey();
+        } catch (e) {
+            setError(errorMessage(e, 'ログインに失敗しました'));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div
+            className={css({
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '3',
+            })}
+        >
+            <div>
+                <button
+                    type="button"
+                    className={styles.button}
+                    disabled={isSubmitting}
+                    onClick={onSignIn}
+                >
+                    {isSubmitting ? 'ログイン中...' : 'パスキーでログイン'}
+                </button>
+            </div>
+            {error && <span className={styles.errorText}>{error}</span>}
+            <span className={styles.infoText}>
+                初めて使うときやパスキーをなくしたときは、サーバーでログインリンクを発行してください。
+            </span>
+        </div>
+    );
+}
+
+function PasskeyManager() {
+    const apiUrl = useAuthStore((s) => s.apiUrl);
+    const email = useAuthStore((s) => s.email);
+    const logout = useAuthStore((s) => s.logout);
+    const [passkeys, setPasskeys] = useState<PasskeyItem[] | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        const { data, error } =
+            await getAuthClient(apiUrl).passkey.listUserPasskeys();
+        if (error) {
+            setError(error.message ?? 'パスキーの取得に失敗しました');
+            return;
+        }
+        setPasskeys(data ?? []);
+    }, [apiUrl]);
+
+    useEffect(() => {
+        load();
+    }, [load]);
+
+    const run = async (action: () => Promise<void>, fallback: string) => {
+        setBusy(true);
+        setError(null);
+        try {
+            await action();
+            await load();
+        } catch (e) {
+            setError(errorMessage(e, fallback));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const addPasskey = () =>
+        run(async () => {
+            const result = await getAuthClient(apiUrl).passkey.addPasskey({
+                name: navigator.userAgent.includes('Mobile')
+                    ? 'スマートフォン'
+                    : 'PC',
+            });
+            if (result?.error) {
+                throw new Error(
+                    result.error.message ?? 'パスキーの登録に失敗しました'
+                );
+            }
+        }, 'パスキーの登録に失敗しました');
+
+    const deletePasskey = (id: string) =>
+        run(async () => {
+            const { error } = await getAuthClient(apiUrl).passkey.deletePasskey(
+                { id }
+            );
+            if (error) {
+                throw new Error(
+                    error.message ?? 'パスキーの削除に失敗しました'
+                );
+            }
+        }, 'パスキーの削除に失敗しました');
+
+    return (
+        <div
+            className={css({
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '3',
+            })}
+        >
+            <div className={styles.infoText}>
+                {email ? `${email} でログイン中です。` : 'ログイン中です。'}
+            </div>
+
+            {passkeys?.length === 0 && (
+                <div className={styles.errorBanner}>
+                    パスキーが未登録です。次回からログインできるよう、このデバイスに登録してください。
+                </div>
+            )}
+
+            {passkeys && passkeys.length > 0 && (
+                <ul
+                    className={css({
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2',
+                    })}
+                >
+                    {passkeys.map((passkey) => (
+                        <li
+                            key={passkey.id}
+                            className={css({
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '2',
+                                fontSize: 'sm',
+                            })}
+                        >
+                            <span>
+                                {passkey.name || 'パスキー'}（
+                                {new Date(passkey.createdAt).toLocaleDateString(
+                                    'ja-JP'
+                                )}
+                                に登録）
+                            </span>
+                            <button
+                                type="button"
+                                className={styles.dangerButton}
+                                disabled={busy}
+                                onClick={() => {
+                                    if (
+                                        window.confirm(
+                                            'このパスキーを削除しますか？'
+                                        )
+                                    ) {
+                                        deletePasskey(passkey.id);
+                                    }
+                                }}
+                            >
+                                削除
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {error && <span className={styles.errorText}>{error}</span>}
+
+            <div className={styles.buttonRow}>
+                <button
+                    type="button"
+                    className={styles.button}
+                    disabled={busy}
+                    onClick={addPasskey}
+                >
+                    このデバイスにパスキーを追加
+                </button>
+                <button
+                    type="button"
+                    className={styles.dangerButton}
+                    onClick={() => logout()}
+                >
+                    ログアウト
+                </button>
             </div>
         </div>
     );

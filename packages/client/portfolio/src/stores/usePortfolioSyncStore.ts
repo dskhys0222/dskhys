@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { PortfolioSnapshot } from '@/types';
+import { apiFetch } from '@/utils/authClient';
 import { decryptData, encryptData } from '@/utils/crypto';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/utils/storage';
 import {
@@ -11,46 +12,21 @@ import {
 
 const LAST_SYNCED_STORAGE_KEY = 'portfolio-sync-last-synced';
 
-const requestWithAuthRetry = async (
+/**
+ * セッション Cookie 付きで API を呼ぶ。401 ならログアウト状態にして例外にする。
+ */
+const requestWithSession = async (
     apiUrl: string,
     path: string,
     init: RequestInit = {}
 ): Promise<Response> => {
-    const { accessToken, refreshAccessToken } = useMFDataStore.getState();
-    const headers = new Headers(init.headers ?? {});
-
-    if (accessToken) {
-        headers.set('Authorization', `Bearer ${accessToken}`);
-    }
-
-    let response = await fetch(`${apiUrl}${path}`, {
-        ...init,
-        headers,
-    });
-
-    if (response.status !== 401) {
-        return response;
-    }
-
-    const refreshed = await refreshAccessToken(apiUrl);
-    if (!refreshed) {
+    const response = await apiFetch(apiUrl, path, init);
+    if (response.status === 401) {
+        useMFDataStore.getState().markSignedOut();
         throw new Error(
-            'トークンのリフレッシュに失敗しました。再度ログインしてください。'
+            'ログインの有効期限が切れました。再度ログインしてください。'
         );
     }
-
-    const newAccessToken = useMFDataStore.getState().accessToken;
-    const retryHeaders = new Headers(init.headers ?? {});
-
-    if (newAccessToken) {
-        retryHeaders.set('Authorization', `Bearer ${newAccessToken}`);
-    }
-
-    response = await fetch(`${apiUrl}${path}`, {
-        ...init,
-        headers: retryHeaders,
-    });
-
     return response;
 };
 
@@ -78,7 +54,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
     serverSnapshot: null,
 
     push: async () => {
-        const { encryptionKey, accessToken, syncConfig } =
+        const { encryptionKey, isAuthenticated, syncConfig } =
             useMFDataStore.getState();
         const apiUrl = syncConfig.apiUrl;
 
@@ -86,7 +62,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
             set({ syncError: '暗号化キーが設定されていません' });
             return;
         }
-        if (!accessToken) {
+        if (!isAuthenticated) {
             set({ syncError: '認証されていません' });
             return;
         }
@@ -113,7 +89,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
                 encryptionKey
             );
 
-            const response = await requestWithAuthRetry(
+            const response = await requestWithSession(
                 apiUrl,
                 '/api/portfolio/snapshot',
                 {
@@ -166,7 +142,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
     },
 
     pull: async () => {
-        const { encryptionKey, accessToken, syncConfig } =
+        const { encryptionKey, isAuthenticated, syncConfig } =
             useMFDataStore.getState();
         const apiUrl = syncConfig.apiUrl;
 
@@ -174,7 +150,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
             set({ syncError: '暗号化キーが設定されていません' });
             return;
         }
-        if (!accessToken) {
+        if (!isAuthenticated) {
             set({ syncError: '認証されていません' });
             return;
         }
@@ -186,7 +162,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
         set({ isSyncing: true, syncError: null });
 
         try {
-            const response = await requestWithAuthRetry(
+            const response = await requestWithSession(
                 apiUrl,
                 '/api/portfolio/snapshot'
             );

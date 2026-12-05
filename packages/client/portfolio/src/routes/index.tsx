@@ -22,7 +22,7 @@ function HomePage() {
 
     const isLoading = useMFDataStore((state) => state.isLoading);
     const syncConfig = useMFDataStore((state) => state.syncConfig);
-    const accessToken = useMFDataStore((state) => state.accessToken);
+    const isLoggedIn = useMFDataStore((state) => state.isAuthenticated);
     const encryptionKey = useMFDataStore((state) => state.encryptionKey);
     const fetchAndDecrypt = useMFDataStore((state) => state.fetchAndDecrypt);
     const applySync = useMFDataStore((state) => state.applySync);
@@ -30,7 +30,6 @@ function HomePage() {
         (state) => state.loadEncryptionKey
     );
     const loadSyncConfig = useMFDataStore((state) => state.loadSyncConfig);
-    const loadTokens = useMFDataStore((state) => state.loadTokens);
 
     const [sortBy, setSortBy] = useState<string>('value');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -42,14 +41,12 @@ function HomePage() {
     useEffect(() => {
         loadEncryptionKey();
         loadSyncConfig();
-        loadTokens();
-    }, [loadEncryptionKey, loadSyncConfig, loadTokens]);
+    }, [loadEncryptionKey, loadSyncConfig]);
 
     const isConfigured = encryptionKey && syncConfig.apiUrl;
-    const isLoggedIn = !!accessToken;
 
     const handleQuickUpdate = async () => {
-        await fetchAndDecrypt(syncConfig.apiUrl, accessToken);
+        await fetchAndDecrypt(syncConfig.apiUrl);
         setTimeout(() => {
             const updateStock = useStocksStore.getState().updateStock;
             applySync(updateStock);

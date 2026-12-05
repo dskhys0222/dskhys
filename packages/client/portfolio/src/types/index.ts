@@ -110,12 +110,6 @@ export interface MFSyncConfig {
     encryptionKey: string;
 }
 
-/** 認証トークン */
-export interface AuthTokens {
-    accessToken: string;
-    refreshToken: string;
-}
-
 /** バックエンド同期用スナップショット */
 export interface PortfolioSnapshot {
     version: '1.0';

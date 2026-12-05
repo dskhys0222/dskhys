@@ -35,18 +35,13 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
 
             push: async () => {
                 const { encryptionKey } = get();
-                const {
-                    accessToken,
-                    apiUrl,
-                    isAuthenticated,
-                    refreshAccessToken,
-                } = useAuthStore.getState();
+                const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
                 if (!encryptionKey) {
                     set({ syncError: '暗号化キーが設定されていません' });
                     return;
                 }
-                if (!isAuthenticated || !accessToken) {
+                if (!isAuthenticated) {
                     set({ syncError: '認証されていません' });
                     return;
                 }
@@ -115,11 +110,14 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(encrypted),
-                        },
-                        () => useAuthStore.getState().accessToken,
-                        refreshAccessToken
+                        }
                     );
 
+                    if (response.status === 401) {
+                        throw new Error(
+                            'ログインの有効期限が切れました。再度ログインしてください。'
+                        );
+                    }
                     if (!response.ok) {
                         throw new Error(`サーバーエラー: ${response.status}`);
                     }
@@ -138,18 +136,13 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
 
             pull: async () => {
                 const { encryptionKey } = get();
-                const {
-                    accessToken,
-                    apiUrl,
-                    isAuthenticated,
-                    refreshAccessToken,
-                } = useAuthStore.getState();
+                const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
                 if (!encryptionKey) {
                     set({ syncError: '暗号化キーが設定されていません' });
                     return;
                 }
-                if (!isAuthenticated || !accessToken) {
+                if (!isAuthenticated) {
                     set({ syncError: '認証されていません' });
                     return;
                 }
@@ -163,11 +156,14 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
                 try {
                     const response = await apiFetch(
                         `${apiUrl}/api/budget/snapshot`,
-                        { method: 'GET' },
-                        () => useAuthStore.getState().accessToken,
-                        refreshAccessToken
+                        { method: 'GET' }
                     );
 
+                    if (response.status === 401) {
+                        throw new Error(
+                            'ログインの有効期限が切れました。再度ログインしてください。'
+                        );
+                    }
                     if (!response.ok) {
                         if (response.status === 404) {
                             set({
