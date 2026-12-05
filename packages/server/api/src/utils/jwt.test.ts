@@ -151,4 +151,21 @@ describe('JWT Utils', () => {
             }
         });
     });
+    describe('鍵の分離', () => {
+        it('リフレッシュトークンはアクセストークンとして検証できない', () => {
+            const token = generateRefreshToken(mockPayload);
+            expect(verifyAccessToken(token).isErr()).toBe(true);
+        });
+
+        it('アクセストークンはリフレッシュトークンとして検証できない', () => {
+            const token = generateAccessToken(mockPayload);
+            expect(verifyRefreshToken(token).isErr()).toBe(true);
+        });
+
+        it('旧既定値で署名されたトークンは検証できない', async () => {
+            const { default: jwt } = await import('jsonwebtoken');
+            const forged = jwt.sign(mockPayload, 'default-access-secret');
+            expect(verifyAccessToken(forged).isErr()).toBe(true);
+        });
+    });
 });
