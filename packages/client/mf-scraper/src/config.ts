@@ -5,8 +5,8 @@ import * as path from 'node:path';
 export interface Config {
     encryptionKey: string;
     apiUrl: string;
-    apiUsername: string;
-    apiPassword: string;
+    /** ポートフォリオ画面の設定で発行した API キー */
+    apiKey: string;
 }
 
 const CONFIG_DIR = path.join(os.homedir(), '.config', 'mf-scraper');
@@ -34,8 +34,7 @@ export const loadConfig = (): Config => {
                     {
                         encryptionKey: 'Base64エンコードされた32バイトのキー',
                         apiUrl: 'https://api.example.com',
-                        apiUsername: 'APIサーバーのユーザー名',
-                        apiPassword: 'APIサーバーのパスワード',
+                        apiKey: 'ポートフォリオ画面の設定で発行した API キー',
                     },
                     null,
                     2
@@ -53,11 +52,12 @@ export const loadConfig = (): Config => {
     if (!config.apiUrl) {
         throw new Error('設定ファイルにapiUrlがありません');
     }
-    if (!config.apiUsername) {
-        throw new Error('設定ファイルにapiUsernameがありません');
-    }
-    if (!config.apiPassword) {
-        throw new Error('設定ファイルにapiPasswordがありません');
+    if (!config.apiKey) {
+        throw new Error(
+            '設定ファイルにapiKeyがありません。\n' +
+                'API サーバーはパスキー認証に移行したため、apiUsername / apiPassword は使えません。\n' +
+                'ポートフォリオ画面の 設定 → マネーフォワード同期 で API キーを発行し、apiKey に設定してください。'
+        );
     }
 
     return config;
