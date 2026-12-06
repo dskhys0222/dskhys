@@ -329,10 +329,10 @@ const apiUrlSchema = z.object({
         ),
 });
 
-type ApiUrlFormInput = z.input<typeof apiUrlSchema>;
+type ApiUrlFormValues = z.infer<typeof apiUrlSchema>;
 
 /**
- * API の URL。正しい形式になった時点で自動で保存する
+ * API の URL。入力するたびに自動で保存し、形式が正しくなければエラーを表示する
  */
 function ApiUrlSettings() {
     const apiUrl = useAuthStore((s) => s.apiUrl);
@@ -341,7 +341,7 @@ function ApiUrlSettings() {
     const {
         register,
         formState: { errors },
-    } = useForm<ApiUrlFormInput>({
+    } = useForm<ApiUrlFormValues>({
         resolver: zodResolver(apiUrlSchema),
         mode: 'onChange',
         defaultValues: { apiUrl },
@@ -370,12 +370,9 @@ function ApiUrlSettings() {
                     autoComplete="off"
                     {...register('apiUrl', {
                         onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-                            const result = apiUrlSchema.safeParse({
-                                apiUrl: e.target.value,
-                            });
-                            if (result.success) {
-                                setApiUrl(result.data.apiUrl);
-                            }
+                            // 形式が正しくなくても入力どおりに保存する
+                            // （前の URL のまま同期が続き、画面と食い違うのを防ぐ）
+                            setApiUrl(e.target.value.trim());
                         },
                     })}
                 />
