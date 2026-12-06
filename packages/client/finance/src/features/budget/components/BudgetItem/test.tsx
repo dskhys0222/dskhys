@@ -26,8 +26,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 });
 
 afterEach(() => {
-    localStorage.clear();
+    // アンマウント時に保留中の effect が localStorage へ書き込むことがあるため、先にアンマウントしてから消す
     cleanup();
+    localStorage.clear();
     navigateMock.mockReset();
 });
 
