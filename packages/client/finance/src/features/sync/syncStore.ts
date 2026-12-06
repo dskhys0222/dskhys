@@ -61,6 +61,8 @@ interface FinanceSyncState {
     revisionApiUrl: string | null;
     hasConflict: boolean;
     serverSnapshot: ServerSnapshot | null;
+    /** 競合を検出したときの API URL（URL を変えたら競合を判定し直す） */
+    conflictApiUrl: string | null;
     /** 同期中に要求された push（終わったらもう一度送る） */
     pushQueued: boolean;
     /** 同期中に要求された sync（終わったらもう一度同期する） */
@@ -230,8 +232,15 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 });
             };
 
-            const enterConflict = (server: ServerSnapshot | null) => {
-                set({ hasConflict: true, serverSnapshot: server });
+            const enterConflict = (
+                ctx: Context,
+                server: ServerSnapshot | null
+            ) => {
+                set({
+                    hasConflict: true,
+                    serverSnapshot: server,
+                    conflictApiUrl: ctx.apiUrl,
+                });
             };
 
             /** このデバイスのデータを baseRevision を前提にサーバーへ保存する */
@@ -253,6 +262,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 if (response.status === 409) {
                     const body = await response.json().catch(() => null);
                     enterConflict(
+                        ctx,
                         await decryptServerSnapshot(body, ctx.encryptionKey)
                     );
                     return;
@@ -291,7 +301,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 if (!isSameContent(merged, local)) {
                     // 未送信の変更（全件削除を含む）があるなら、旧データで勝手に埋めずに選ばせる
                     if (useSyncTriggerStore.getState().dirty) {
-                        enterConflict({
+                        enterConflict(ctx, {
                             snapshot: merged,
                             revision: null,
                             legacy: { budget, portfolio },
@@ -383,7 +393,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     adopt(ctx, server);
                     return;
                 }
-                enterConflict(server);
+                enterConflict(ctx, server);
             };
 
             return {
@@ -394,6 +404,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 revision: null,
                 hasConflict: false,
                 serverSnapshot: null,
+                conflictApiUrl: null,
                 revisionApiUrl: null,
                 pushQueued: false,
                 syncQueued: false,
@@ -434,33 +445,47 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                         adopt(ctx, server);
                     }, '復元に失敗しました'),
 
-                resolveConflict: async (strategy) => {
-                    const { serverSnapshot } = get();
-                    if (strategy === 'server') {
-                        if (serverSnapshot) {
-                            await run(async (ctx) => {
-                                if (serverSnapshot.legacy) {
+                resolveConflict: (strategy) =>
+                    run(
+                        async (ctx) => {
+                            const { serverSnapshot, conflictApiUrl } = get();
+                            // 競合を見つけた後に API URL が変わったら、その競合情報（リビジョン）は
+                            // 別のサーバーのものなので使わず、今のサーバーと照合し直す
+                            if (conflictApiUrl !== ctx.apiUrl) {
+                                set({
+                                    hasConflict: false,
+                                    serverSnapshot: null,
+                                });
+                                await reconcile(ctx);
+                                return;
+                            }
+                            if (strategy === 'server') {
+                                if (serverSnapshot?.legacy) {
                                     await fillFromLegacy(
                                         ctx,
                                         serverSnapshot.legacy
                                     );
                                     return;
                                 }
-                                adopt(ctx, serverSnapshot);
-                            }, '取り込みに失敗しました');
-                        } else {
-                            set({ hasConflict: false });
-                            await get().restoreFromServer();
-                        }
-                        return;
-                    }
-                    // ローカルを優先: サーバーの最新リビジョンを前提に上書き保存する
-                    set({ hasConflict: false, serverSnapshot: null });
-                    await run(
-                        (ctx) => upload(ctx, serverSnapshot?.revision ?? null),
-                        'アップロードに失敗しました'
-                    );
-                },
+                                const server =
+                                    serverSnapshot ??
+                                    (await fetchServerSnapshot(ctx));
+                                if (!server) {
+                                    throw new SyncError(
+                                        'サーバーにデータが見つかりません'
+                                    );
+                                }
+                                adopt(ctx, server);
+                                return;
+                            }
+                            // ローカルを優先: サーバーの最新リビジョンを前提に上書き保存する
+                            set({ hasConflict: false, serverSnapshot: null });
+                            await upload(ctx, serverSnapshot?.revision ?? null);
+                        },
+                        strategy === 'server'
+                            ? '取り込みに失敗しました'
+                            : 'アップロードに失敗しました'
+                    ),
 
                 clearError: () => set({ syncError: null }),
             };

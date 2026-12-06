@@ -143,6 +143,7 @@ describe('useFinanceSyncStore', () => {
             revisionApiUrl: null,
             hasConflict: false,
             serverSnapshot: null,
+            conflictApiUrl: null,
             pushQueued: false,
             syncQueued: false,
         });
@@ -475,6 +476,52 @@ describe('useFinanceSyncStore', () => {
         expect(server.state.puts).toHaveLength(0);
         expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
     });
+
+    it.each(['local', 'server'] as const)(
+        '競合中に API URL を変えたら、以前のサーバーの競合情報を使わず照合し直す（%s）',
+        async (strategy) => {
+            // 新しいサーバーには、たまたま同じリビジョン番号で別のデータがある
+            const snapshot = emptySnapshot();
+            snapshot.portfolio.stocks = [{ ...stock, name: '新サーバー' }];
+            await server.setFinance(snapshot, 3);
+            const oldServer = emptySnapshot();
+            oldServer.portfolio.stocks = [{ ...stock, name: '旧サーバー' }];
+            useFinanceSyncStore.setState({
+                revision: 2,
+                revisionApiUrl: 'https://old.example.com',
+                hasConflict: true,
+                serverSnapshot: { snapshot: oldServer, revision: 3 },
+                conflictApiUrl: 'https://old.example.com',
+            });
+            useStocksStore.setState({ stocks: [stock] });
+            useSyncTriggerStore.getState().markChanged();
+
+            await useFinanceSyncStore.getState().resolveConflict(strategy);
+
+            // 上書きも旧サーバーのデータの取り込みもせず、新しいサーバーとの競合として選び直させる
+            expect(server.state.puts).toHaveLength(0);
+            expect(useStocksStore.getState().stocks).toEqual([stock]);
+            const state = useFinanceSyncStore.getState();
+            expect(state.hasConflict).toBe(true);
+            expect(state.conflictApiUrl).toBe(API);
+            expect(
+                state.serverSnapshot?.snapshot.portfolio.stocks[0]?.name
+            ).toBe('新サーバー');
+
+            await useFinanceSyncStore.getState().resolveConflict(strategy);
+
+            expect(useFinanceSyncStore.getState().hasConflict).toBe(false);
+            if (strategy === 'local') {
+                expect(server.state.puts.at(-1)?.baseRevision).toBe(3);
+                expect(useFinanceSyncStore.getState().revision).toBe(4);
+            } else {
+                expect(useStocksStore.getState().stocks[0]?.name).toBe(
+                    '新サーバー'
+                );
+                expect(useFinanceSyncStore.getState().revision).toBe(3);
+            }
+        }
+    );
 
     it('同期中に要求された同期は、終わってからもう一度実行する', async () => {
         await server.setFinance(emptySnapshot(), 1);
