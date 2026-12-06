@@ -4,22 +4,14 @@ import { defineConfig, defineSemanticTokens } from '@pandacss/dev';
  * 画面全体で使う色。コンポーネントでは gray.200 や #3b82f6 などを直接書かず、ここで定義した名前を使う。
  * ライト・ダークの切り替えは <html data-theme="dark"> で行う（src/shared/theme.ts）
  */
-const intent = (
-    name: 'blue' | 'red' | 'green' | 'amber',
-    solidLight = `${name}.600`,
-    solidDark = `${name}.500`
-) => ({
-    /** 塗りつぶしのボタンなどの背景 */
-    solid: {
-        value: {
-            base: `{colors.${solidLight}}`,
-            _dark: `{colors.${solidDark}}`,
-        },
-    },
+const intent = (name: 'blue' | 'red' | 'green' | 'amber') => ({
+    /**
+     * 塗りつぶしのボタンなどの背景。白文字とのコントラスト比 4.5:1 以上を保つため、
+     * ダークでも .500 より明るくしない
+     */
+    solid: { value: `{colors.${name}.600}` },
     /** solid にホバーしたとき */
-    solidHover: {
-        value: { base: `{colors.${name}.700}`, _dark: `{colors.${name}.600}` },
-    },
+    solidHover: { value: `{colors.${name}.700}` },
     /** 背景色の上に置く文字 */
     fg: {
         value: { base: `{colors.${name}.700}`, _dark: `{colors.${name}.300}` },

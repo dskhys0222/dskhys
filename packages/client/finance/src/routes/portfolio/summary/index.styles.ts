@@ -28,10 +28,10 @@ export const summaryStyles = {
         color: 'fg.muted',
         marginBottom: '0.25rem',
     }),
+    /** 色は付けない（損益の値は profitLossClass で色を付ける） */
     summaryValue: css({
         fontSize: 'xl',
         fontWeight: 'bold',
-        color: 'fg',
         textAlign: 'right',
     }),
     chartsGrid: css({
