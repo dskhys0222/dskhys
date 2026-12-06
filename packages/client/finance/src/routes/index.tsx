@@ -4,9 +4,10 @@ import {
     BudgetItem,
     readAmountFromLocalStorage,
 } from '@/features/budget/components/BudgetItem';
-import { useAutoSyncTriggerStore } from '@/features/budget/store/autoSyncTriggerStore';
 import type { BudgetStore } from '@/features/budget/store/budgetStore';
 import { useBudgetStore } from '@/features/budget/store/budgetStore';
+import { useFinanceSyncStore } from '@/features/sync/syncStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { styles } from './styles';
 
 export const Route = createFileRoute('/')({
@@ -22,8 +23,9 @@ function App() {
     // Budget Store (既存の「モノ」「コト」管理)
     const budgetItems = useBudgetStore((state: BudgetStore) => state.items);
     const addBudgetItem = useBudgetStore((state: BudgetStore) => state.addItem);
-    // 金額変更時に再レンダリングするためにsubscribe
-    useAutoSyncTriggerStore((state) => state.dataVersion);
+    // 金額変更時・サーバーから取り込んだときに再レンダリングするためにsubscribe
+    useSyncTriggerStore((state) => state.dataVersion);
+    useFinanceSyncStore((state) => state.lastPullAt);
     const totalAmount = budgetItems.reduce((sum, item) => {
         const amount = readAmountFromLocalStorage(item.name);
         return sum + (amount ?? 0);

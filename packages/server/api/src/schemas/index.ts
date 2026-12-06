@@ -107,17 +107,7 @@ export const PortfolioSnapshotSchema = z.object({
     user_id: z.number().int().positive(),
 });
 
-export const UpsertPortfolioSnapshotSchema = z.object({
-    clientUpdatedAt: z.string().optional(),
-    data: z.string().min(1),
-    iv: z.string().min(1),
-    tag: z.string().min(1),
-});
-
 export type PortfolioSnapshot = z.infer<typeof PortfolioSnapshotSchema>;
-export type UpsertPortfolioSnapshot = z.infer<
-    typeof UpsertPortfolioSnapshotSchema
->;
 
 // バジェットスナップショット関連のスキーマ
 export const BudgetSnapshotSchema = z.object({
@@ -130,11 +120,30 @@ export const BudgetSnapshotSchema = z.object({
     user_id: z.number().int().positive(),
 });
 
-export const UpsertBudgetSnapshotSchema = z.object({
+export type BudgetSnapshot = z.infer<typeof BudgetSnapshotSchema>;
+
+// Finance スナップショット（家計簿・ポートフォリオの全データ）関連のスキーマ
+export const FinanceSnapshotSchema = z.object({
+    auth_tag: z.string().min(1),
+    created_at: z.string().optional(),
+    encrypted_data: z.string().min(1),
+    id: z.number().int().positive().optional(),
+    iv: z.string().min(1),
+    revision: z.number().int().positive(),
+    updated_at: z.string().optional(),
+    user_id: z.number().int().positive(),
+});
+
+export const UpsertFinanceSnapshotSchema = z.object({
+    /**
+     * クライアントが最後に取得・保存したリビジョン。
+     * null（または省略）はサーバーにまだスナップショットがない前提での新規作成。
+     */
+    baseRevision: z.number().int().positive().nullable().optional(),
     data: z.string().min(1),
     iv: z.string().min(1),
     tag: z.string().min(1),
 });
 
-export type BudgetSnapshot = z.infer<typeof BudgetSnapshotSchema>;
-export type UpsertBudgetSnapshot = z.infer<typeof UpsertBudgetSnapshotSchema>;
+export type FinanceSnapshot = z.infer<typeof FinanceSnapshotSchema>;
+export type UpsertFinanceSnapshot = z.infer<typeof UpsertFinanceSnapshotSchema>;

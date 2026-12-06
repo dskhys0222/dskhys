@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
+import type { StockMapping } from '@/features/portfolio/types';
 import {
     exportToJSON,
     importFromJSON,
 } from '@/features/portfolio/utils/storage';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { useAuthStore } from '@/shared/authStore';
 import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 import {
@@ -11,14 +13,32 @@ import {
     useSettingsStore,
     useStocksStore,
 } from '../stores';
-import { usePortfolioSyncStore } from '../stores/usePortfolioSyncStore';
 import { ApiKeySettings } from './AccountSettings';
 import { settingsStyles } from './settings.styles';
 
 /**
- * ポートフォリオの設定（データ管理・マネーフォワード同期・サーバー同期）。
- * API URL とログインは画面上部の共通設定で行う。
+ * ポートフォリオの設定（データ管理・マネーフォワード同期）。
+ * API URL・ログイン・サーバー同期は画面上部の共通設定で行う。
  */
+const MAPPING_ACTIONS: ReadonlyArray<StockMapping['action']> = [
+    'update',
+    'skip',
+    'new',
+];
+
+const isStockMapping = (value: unknown): value is StockMapping => {
+    if (typeof value !== 'object' || value === null) return false;
+    const m = value as Record<string, unknown>;
+    return (
+        typeof m.id === 'string' &&
+        typeof m.mfStockId === 'string' &&
+        (typeof m.stockId === 'string' || m.stockId === null) &&
+        MAPPING_ACTIONS.includes(m.action as StockMapping['action']) &&
+        typeof m.createdAt === 'string' &&
+        typeof m.updatedAt === 'string'
+    );
+};
+
 export function PortfolioSettings() {
     const stocks = useStocksStore((state) => state.stocks);
     const settings = useSettingsStore((state) => state.settings);
@@ -34,17 +54,10 @@ export function PortfolioSettings() {
     // MF同期設定
     const hasEncryptionKey = useHasEncryptionKey();
     const mfData = useMFDataStore((state) => state.mfData);
+    const mappings = useMFDataStore((state) => state.mappings);
     const apiUrl = useAuthStore((state) => state.apiUrl);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
-    const isSyncing = usePortfolioSyncStore((state) => state.isSyncing);
-    const lastSyncedAt = usePortfolioSyncStore((state) => state.lastSyncedAt);
-    const syncError = usePortfolioSyncStore((state) => state.syncError);
-    const hasConflict = usePortfolioSyncStore((state) => state.hasConflict);
-    const push = usePortfolioSyncStore((state) => state.push);
-    const resolveConflict = usePortfolioSyncStore(
-        (state) => state.resolveConflict
-    );
+    const markChanged = useSyncTriggerStore((state) => state.markChanged);
 
     const handleExport = () => {
         try {
@@ -52,6 +65,7 @@ export function PortfolioSettings() {
                 stocks,
                 settings,
                 customAggregations,
+                mappings,
                 exportedAt: new Date().toISOString(),
                 version: '1.0.0',
             };
@@ -93,7 +107,19 @@ export function PortfolioSettings() {
                     stocks: typeof stocks;
                     settings: typeof settings;
                     customAggregations: typeof customAggregations;
+                    mappings?: unknown;
                 }>(json);
+
+                // 壊れたマッピングを読み込むと後の操作で落ちるので、何も変えずに失敗にする
+                if (
+                    data.mappings !== undefined &&
+                    !(
+                        Array.isArray(data.mappings) &&
+                        data.mappings.every(isStockMapping)
+                    )
+                ) {
+                    throw new Error('Invalid mappings');
+                }
 
                 if (data.stocks && Array.isArray(data.stocks)) {
                     useStocksStore.setState({ stocks: data.stocks });
@@ -117,6 +143,13 @@ export function PortfolioSettings() {
                         .saveCustomAggregations();
                 }
 
+                // マッピングを含まない旧形式のバックアップでは、今のマッピングを残す
+                if (Array.isArray(data.mappings)) {
+                    useMFDataStore.setState({ mappings: data.mappings });
+                    useMFDataStore.getState().saveMappings();
+                }
+
+                markChanged();
                 setMessage({
                     type: 'success',
                     text: `${data.stocks?.length || 0}件の銘柄データと${data.customAggregations?.length || 0}件のカスタム集計をインポートしました。`,
@@ -137,7 +170,7 @@ export function PortfolioSettings() {
     const handleClearData = () => {
         if (
             confirm(
-                'ポートフォリオのデータをすべて削除しますか？この操作は取り消せません。'
+                'ポートフォリオのデータをすべて削除しますか？サーバーと同期している場合は、サーバーと他のデバイスからも削除されます。この操作は取り消せません。'
             )
         ) {
             useStocksStore.setState({ stocks: [] });
@@ -150,6 +183,9 @@ export function PortfolioSettings() {
             useSettingsStore.getState().saveSettings();
             useCustomAggregationsStore.setState({ customAggregations: [] });
             useCustomAggregationsStore.getState().saveCustomAggregations();
+            useMFDataStore.setState({ mappings: [] });
+            useMFDataStore.getState().saveMappings();
+            markChanged();
             setMessage({
                 type: 'success',
                 text: 'ポートフォリオのデータを削除しました。',
@@ -254,87 +290,13 @@ export function PortfolioSettings() {
                 )}
             </div>
 
-            {/* ポートフォリオ同期 */}
-            <div className={settingsStyles.section}>
-                <h3 className={settingsStyles.sectionTitle}>
-                    ポートフォリオ同期
-                </h3>
-                <p className={settingsStyles.sectionDescription}>
-                    サーバーとポートフォリオデータを同期します。
-                </p>
-
-                <div className={settingsStyles.info}>
-                    <p>
-                        <span className={settingsStyles.infoLabel}>
-                            最終同期:
-                        </span>{' '}
-                        {lastSyncedAt
-                            ? new Date(lastSyncedAt).toLocaleString()
-                            : 'なし'}
-                    </p>
-                    <p>
-                        <span className={settingsStyles.infoLabel}>状態:</span>{' '}
-                        {isSyncing
-                            ? '同期中...'
-                            : syncError
-                              ? 'エラー'
-                              : lastSyncedAt
-                                ? '同期済み'
-                                : '未同期'}
-                    </p>
-                </div>
-
-                <div className={settingsStyles.buttonGroup}>
-                    <button
-                        type="button"
-                        onClick={push}
-                        disabled={
-                            isSyncing || !isAuthenticated || !hasEncryptionKey
-                        }
-                        className={`${settingsStyles.button} ${settingsStyles.exportButton}`}
-                    >
-                        {isSyncing ? '同期中...' : '🔄 今すぐ同期'}
-                    </button>
-                </div>
-
-                {syncError && (
-                    <div className={settingsStyles.errorMessage}>
-                        {syncError}
-                    </div>
-                )}
-
-                {hasConflict && (
-                    <div className={settingsStyles.conflictBox}>
-                        <p className={settingsStyles.conflictMessage}>
-                            サーバーとローカルのデータが競合しています
-                        </p>
-                        <div className={settingsStyles.conflictButtonGroup}>
-                            <button
-                                type="button"
-                                onClick={() => resolveConflict('local')}
-                                className={settingsStyles.conflictLocalButton}
-                            >
-                                ローカルを使用
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => resolveConflict('server')}
-                                className={settingsStyles.conflictServerButton}
-                            >
-                                サーバーを使用
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
-
             {/* 危険な操作 */}
             <div className={settingsStyles.section}>
                 <h3 className={settingsStyles.sectionTitle}>
                     ポートフォリオデータの削除
                 </h3>
                 <p className={settingsStyles.sectionDescription}>
-                    このデバイスのポートフォリオデータをすべて削除します。この操作は取り消せません。
+                    ポートフォリオデータをすべて削除します。サーバーと同期している場合は、サーバーと他のデバイスからも削除されます。この操作は取り消せません。
                 </p>
 
                 <div className={settingsStyles.buttonGroup}>

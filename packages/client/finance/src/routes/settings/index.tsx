@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { AccountSettings, BudgetSyncSettings } from '@/components/SyncSettings';
+import {
+    AccountSettings,
+    FinanceSyncSettings,
+} from '@/components/SyncSettings';
 import { PortfolioSettings } from '@/features/portfolio/components/PortfolioSettings';
 import { styles } from '../styles';
 
@@ -19,15 +22,7 @@ function SettingsPage() {
                 設定
             </h1>
             <AccountSettings />
-            <h2
-                style={{
-                    fontSize: '1.25rem',
-                    fontWeight: 'bold',
-                }}
-            >
-                家計簿
-            </h2>
-            <BudgetSyncSettings />
+            <FinanceSyncSettings />
             <PortfolioSettings />
         </div>
     );

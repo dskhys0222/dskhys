@@ -69,12 +69,29 @@ const initializeDatabase = (): void => {
     )
   `;
 
+    // 家計簿・ポートフォリオを含む Finance 全データの暗号化スナップショット。
+    // revision は保存のたびに 1 ずつ増え、クライアントの楽観的ロックに使う。
+    const createFinanceSnapshotsTable = `
+    CREATE TABLE IF NOT EXISTS finance_snapshots (
+      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id          INTEGER NOT NULL UNIQUE,
+      iv               TEXT NOT NULL,
+      encrypted_data   TEXT NOT NULL,
+      auth_tag         TEXT NOT NULL,
+      revision         INTEGER NOT NULL DEFAULT 1,
+      created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+  `;
+
     for (const sql of [
         createUsersTable,
         createListItemsTable,
         createEncryptedPortfoliosTable,
         createPortfolioSnapshotsTable,
         createBudgetSnapshotsTable,
+        createFinanceSnapshotsTable,
     ]) {
         getDatabase().exec(sql);
     }

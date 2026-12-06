@@ -12,11 +12,11 @@ import {
     loadFromLocalStorage,
     saveToLocalStorage,
 } from '@/features/portfolio/utils/storage';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { apiFetch } from '@/shared/api';
 import { useAuthStore } from '@/shared/authStore';
 import { decryptJson } from '@/shared/crypto';
 import { getUsableEncryptionKey } from '@/shared/encryptionKeyStore';
-import { useAutoSyncTriggerStore } from './useAutoSyncTriggerStore';
 
 const STORAGE_KEY = 'portfolio-stocks';
 
@@ -44,7 +44,7 @@ export const useStocksStore = create<StocksStore>((set, get) => ({
             stocks: [...state.stocks, newStock],
         }));
 
-        useAutoSyncTriggerStore.getState().markChanged();
+        useSyncTriggerStore.getState().markChanged();
         get().saveStocks();
     },
 
@@ -61,7 +61,7 @@ export const useStocksStore = create<StocksStore>((set, get) => ({
 
         set({ stocks: updatedStocks });
 
-        useAutoSyncTriggerStore.getState().markChanged();
+        useSyncTriggerStore.getState().markChanged();
         saveToLocalStorage(STORAGE_KEY, updatedStocks);
     },
 
@@ -70,7 +70,7 @@ export const useStocksStore = create<StocksStore>((set, get) => ({
             stocks: state.stocks.filter((stock) => stock.id !== id),
         }));
 
-        useAutoSyncTriggerStore.getState().markChanged();
+        useSyncTriggerStore.getState().markChanged();
         get().saveStocks();
     },
 
@@ -149,7 +149,7 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
                 ],
             }));
 
-            useAutoSyncTriggerStore.getState().markChanged();
+            useSyncTriggerStore.getState().markChanged();
             get().saveCustomAggregations();
         },
 
@@ -166,7 +166,7 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
             );
 
             set({ customAggregations: updatedAggregations });
-            useAutoSyncTriggerStore.getState().markChanged();
+            useSyncTriggerStore.getState().markChanged();
             get().saveCustomAggregations();
         },
 
@@ -177,7 +177,7 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
                 ),
             }));
 
-            useAutoSyncTriggerStore.getState().markChanged();
+            useSyncTriggerStore.getState().markChanged();
             get().saveCustomAggregations();
         },
 
@@ -321,6 +321,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
                 : mapping
         );
         set({ mappings: updatedMappings });
+        useSyncTriggerStore.getState().markChanged();
         saveToLocalStorage(MF_MAPPINGS_STORAGE_KEY, updatedMappings);
     },
 
@@ -334,6 +335,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
             existingMappings
         );
         set({ mappings: newMappings });
+        useSyncTriggerStore.getState().markChanged();
         saveToLocalStorage(MF_MAPPINGS_STORAGE_KEY, newMappings);
     },
 
@@ -402,7 +404,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
                 useStocksStore.setState({
                     stocks: [...currentStocks, newStock],
                 });
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
                 useStocksStore.getState().saveStocks();
                 addedCount++;
             }

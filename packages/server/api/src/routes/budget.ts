@@ -2,24 +2,18 @@ import type { Router as ExpressRouter } from 'express';
 import { Router } from 'express';
 import { err, ok } from 'neverthrow';
 import { authenticate } from '../middleware/authenticate.js';
-import {
-    deleteBudgetSnapshot,
-    getBudgetSnapshot,
-    upsertBudgetSnapshot,
-} from '../repository/budgetSnapshotRepository.js';
-import { UpsertBudgetSnapshotSchema } from '../schemas/index.js';
+import { getBudgetSnapshot } from '../repository/budgetSnapshotRepository.js';
 import {
     asyncHandler,
     NotFoundError,
     UnauthorizedError,
 } from '../utils/errors.js';
-import { parseSchema } from '../utils/validation.js';
 
 export const budgetRoutes: ExpressRouter = Router();
 
 /**
- * GET /api/budget/snapshot - バジェットスナップショットを取得
- * 認証必須
+ * GET /api/budget/snapshot - 旧形式のバジェットスナップショットを取得
+ * 認証必須。Finance スナップショットへの移行時の読み出し専用（書き込み API は廃止）
  */
 budgetRoutes.get(
     '/snapshot',
@@ -44,56 +38,5 @@ budgetRoutes.get(
                 })
             );
         });
-    })
-);
-
-/**
- * PUT /api/budget/snapshot - バジェットスナップショットをUpsert
- * 認証必須
- */
-budgetRoutes.put(
-    '/snapshot',
-    authenticate,
-    asyncHandler((req, res) => {
-        const userId = req.user?.userId;
-        if (!userId) {
-            return err(new UnauthorizedError('User not authenticated'));
-        }
-
-        return parseSchema(UpsertBudgetSnapshotSchema, req.body).asyncAndThen(
-            (input) => {
-                return getBudgetSnapshot(userId).andThen((existing) => {
-                    const isNew = !existing;
-                    return upsertBudgetSnapshot(
-                        userId,
-                        input.iv,
-                        input.data,
-                        input.tag
-                    ).map(() =>
-                        res.status(isNew ? 201 : 200).json({
-                            message: 'Budget snapshot saved successfully',
-                            success: true,
-                        })
-                    );
-                });
-            }
-        );
-    })
-);
-
-/**
- * DELETE /api/budget/snapshot - バジェットスナップショットを削除
- * 認証必須
- */
-budgetRoutes.delete(
-    '/snapshot',
-    authenticate,
-    asyncHandler((req, res) => {
-        const userId = req.user?.userId;
-        if (!userId) {
-            return err(new UnauthorizedError('User not authenticated'));
-        }
-
-        return deleteBudgetSnapshot(userId).map(() => res.status(204).send());
     })
 );
