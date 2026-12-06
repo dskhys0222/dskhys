@@ -275,22 +275,41 @@ export const tableStyles = {
         borderRadius: 'md',
         border: '1px solid',
         borderColor: 'gray.200',
-        cursor: 'move',
+        cursor: 'pointer',
         _hover: {
             borderColor: 'blue.300',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         },
-    }),
-    dragging: css({
-        opacity: '0.5',
-        borderColor: 'blue.500',
-        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
     }),
     swiped: css({
         borderColor: 'red.500 !important',
         borderWidth: '2px !important',
         backgroundColor: 'red.100 !important',
         boxShadow: '0 4px 12px rgba(239, 68, 68, 0.5) !important',
+    }),
+    sortableCard: css({
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '1',
+        '& > :last-child': {
+            flex: 1,
+            minWidth: 0,
+        },
+    }),
+    handleCell: css({
+        width: '1px',
+        paddingInline: '1',
+    }),
+    draggingRow: css({
+        backgroundColor: 'white',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+    }),
+    rowActions: css({
+        display: 'flex',
+        gap: '1',
+    }),
+    visuallyHidden: css({
+        srOnly: true,
     }),
     swipeContainer: css({
         position: 'relative',

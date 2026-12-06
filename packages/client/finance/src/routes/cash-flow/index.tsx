@@ -17,9 +17,11 @@ function CashFlowPage() {
 
     const incomeItems = useIncomeStore((state) => state.items);
     const removeIncomeItem = useIncomeStore((state) => state.removeItem);
+    const reorderIncomeItems = useIncomeStore((state) => state.reorderItems);
 
     const expenseItems = useExpenseStore((state) => state.items);
     const removeExpenseItem = useExpenseStore((state) => state.removeItem);
+    const reorderExpenseItems = useExpenseStore((state) => state.reorderItems);
 
     return (
         <div className={styles.pageStack}>
@@ -40,6 +42,7 @@ function CashFlowPage() {
                 getDetailPath={(id) => `/cash-flow/income/${id}`}
                 getEditPath={(id) => `/cash-flow/income/${id}/edit`}
                 onRemove={removeIncomeItem}
+                onReorder={reorderIncomeItems}
             />
 
             <SubscriptionTable
@@ -50,6 +53,7 @@ function CashFlowPage() {
                 getDetailPath={(id) => `/cash-flow/expense/${id}`}
                 getEditPath={(id) => `/cash-flow/expense/${id}/edit`}
                 onRemove={removeExpenseItem}
+                onReorder={reorderExpenseItems}
             />
         </div>
     );

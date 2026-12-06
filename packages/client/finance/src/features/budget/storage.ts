@@ -41,6 +41,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
     'portfolio-settings',
     'portfolio-custom-aggregations',
     'portfolio-mf-mappings',
+    'portfolio-stock-sort',
     'finance-encryption-key',
     'finance-auth',
     'finance-sync',

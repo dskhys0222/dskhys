@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { SortableItem, SortableList } from '@/components/Sortable';
 import { DonutChart } from '@/features/portfolio/components/DonutChart';
 import {
     useCustomAggregationsStore,
@@ -44,6 +45,9 @@ function SummaryLayout() {
     );
     const deleteCustomAggregation = useCustomAggregationsStore(
         (state) => state.deleteCustomAggregation
+    );
+    const reorderCustomAggregations = useCustomAggregationsStore(
+        (state) => state.reorderCustomAggregations
     );
 
     // スマホでの表示モード（差額 or 比率）
@@ -186,85 +190,116 @@ function SummaryLayout() {
                 {/* ドーナツグラフ + 凡例テーブル */}
                 {customAggregations.length > 0 && (
                     <div className={summaryStyles.chartsGrid}>
-                        {customAggregations.map((aggregation) => {
-                            const data = aggregateCustom(stocks, aggregation);
-                            const colors = getCustomColors(aggregation);
-                            const hasTargetRatios = data.some(
-                                (item) => item.targetRatio !== undefined
-                            );
-                            const currentMode =
-                                displayModes[aggregation.id] ?? 'percentage';
-                            const hasProfitLoss = data.some(
-                                (item) => item.profitLoss !== undefined
-                            );
+                        <SortableList
+                            ids={customAggregations.map((a) => a.id)}
+                            onReorder={reorderCustomAggregations}
+                            layout="grid"
+                        >
+                            {customAggregations.map((aggregation) => {
+                                const data = aggregateCustom(
+                                    stocks,
+                                    aggregation
+                                );
+                                const colors = getCustomColors(aggregation);
+                                const hasTargetRatios = data.some(
+                                    (item) => item.targetRatio !== undefined
+                                );
+                                const currentMode =
+                                    displayModes[aggregation.id] ??
+                                    'percentage';
+                                const hasProfitLoss = data.some(
+                                    (item) => item.profitLoss !== undefined
+                                );
 
-                            return (
-                                <div
-                                    key={aggregation.id}
-                                    className={
-                                        summaryStyles.customChartContainer
-                                    }
-                                >
-                                    <div
-                                        className={
-                                            summaryStyles.buttonContainer
+                                return (
+                                    <SortableItem
+                                        key={aggregation.id}
+                                        id={aggregation.id}
+                                        label={aggregation.name}
+                                        handleClassName={
+                                            summaryStyles.dragHandle
                                         }
                                     >
-                                        <Link
-                                            to="/portfolio/summary/$id/edit"
-                                            params={{ id: aggregation.id }}
-                                            className={summaryStyles.editButton}
-                                        >
-                                            編集
-                                        </Link>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleDeleteCustomAggregation(
-                                                    aggregation.id,
-                                                    aggregation.name
-                                                )
-                                            }
-                                            className={
-                                                summaryStyles.deleteButton
-                                            }
-                                        >
-                                            削除
-                                        </button>
-                                        {(hasProfitLoss ||
-                                            (hasTargetRatios &&
-                                                isMobileMode)) && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    toggleDisplayMode(
-                                                        aggregation.id,
-                                                        hasTargetRatios,
-                                                        hasProfitLoss
-                                                    )
-                                                }
+                                        {({ setNodeRef, style, handle }) => (
+                                            <div
+                                                ref={setNodeRef}
+                                                style={style}
                                                 className={
-                                                    summaryStyles.toggleButton
+                                                    summaryStyles.customChartContainer
                                                 }
                                             >
-                                                切替
-                                            </button>
+                                                <div
+                                                    className={
+                                                        summaryStyles.buttonContainer
+                                                    }
+                                                >
+                                                    {handle}
+                                                    <Link
+                                                        to="/portfolio/summary/$id/edit"
+                                                        params={{
+                                                            id: aggregation.id,
+                                                        }}
+                                                        className={
+                                                            summaryStyles.editButton
+                                                        }
+                                                    >
+                                                        編集
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleDeleteCustomAggregation(
+                                                                aggregation.id,
+                                                                aggregation.name
+                                                            )
+                                                        }
+                                                        className={
+                                                            summaryStyles.deleteButton
+                                                        }
+                                                    >
+                                                        削除
+                                                    </button>
+                                                    {(hasProfitLoss ||
+                                                        (hasTargetRatios &&
+                                                            isMobileMode)) && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                toggleDisplayMode(
+                                                                    aggregation.id,
+                                                                    hasTargetRatios,
+                                                                    hasProfitLoss
+                                                                )
+                                                            }
+                                                            className={
+                                                                summaryStyles.toggleButton
+                                                            }
+                                                        >
+                                                            切替
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <DonutChart
+                                                    title={aggregation.name}
+                                                    data={data}
+                                                    colors={colors}
+                                                    showLegendTable
+                                                    showTotal
+                                                    showDifference={
+                                                        hasTargetRatios
+                                                    }
+                                                    displayMode={currentMode}
+                                                    isMobileMode={isMobileMode}
+                                                    isSmallScreen={
+                                                        isSmallScreen
+                                                    }
+                                                />
+                                            </div>
                                         )}
-                                    </div>
-                                    <DonutChart
-                                        title={aggregation.name}
-                                        data={data}
-                                        colors={colors}
-                                        showLegendTable
-                                        showTotal
-                                        showDifference={hasTargetRatios}
-                                        displayMode={currentMode}
-                                        isMobileMode={isMobileMode}
-                                        isSmallScreen={isSmallScreen}
-                                    />
-                                </div>
-                            );
-                        })}
+                                    </SortableItem>
+                                );
+                            })}
+                        </SortableList>
                     </div>
                 )}
 

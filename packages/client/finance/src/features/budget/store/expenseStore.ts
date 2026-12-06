@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
+import { moveItem } from '@/shared/reorder';
 
 export interface ExpenseItem {
     id: string;
@@ -18,6 +19,8 @@ export interface ExpenseStore {
     removeItem: (id: string) => void;
     getTotalMonthly: () => number;
     getTotalYearly: () => number;
+    /** activeId の項目を overId の項目の位置へ移す */
+    reorderItems: (activeId: string, overId: string) => void;
 }
 
 export const useExpenseStore = create<ExpenseStore>()(
@@ -47,6 +50,12 @@ export const useExpenseStore = create<ExpenseStore>()(
             removeItem: (id: string) => {
                 set((state: ExpenseStore) => ({
                     items: state.items.filter((i) => i.id !== id),
+                }));
+                useSyncTriggerStore.getState().markChanged();
+            },
+            reorderItems: (activeId: string, overId: string) => {
+                set((state: ExpenseStore) => ({
+                    items: moveItem(state.items, activeId, overId),
                 }));
                 useSyncTriggerStore.getState().markChanged();
             },

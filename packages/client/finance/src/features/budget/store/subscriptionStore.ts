@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
+import { moveItem } from '@/shared/reorder';
 
 export interface SubscriptionItem {
     id: string;
@@ -20,6 +21,8 @@ export interface ActiveSubscriptionStore {
     getTotalMonthly: () => number;
     getTotalYearly: () => number;
     moveToCandidate: (id: string) => void;
+    /** activeId の項目を overId の項目の位置へ移す */
+    reorderItems: (activeId: string, overId: string) => void;
 }
 
 export interface SubscriptionCandidateStore {
@@ -30,6 +33,8 @@ export interface SubscriptionCandidateStore {
     getTotalMonthly: () => number;
     getTotalYearly: () => number;
     moveToActive: (id: string) => void;
+    /** activeId の項目を overId の項目の位置へ移す */
+    reorderItems: (activeId: string, overId: string) => void;
 }
 
 export const useActiveSubscriptionStore = create<ActiveSubscriptionStore>()(
@@ -59,6 +64,12 @@ export const useActiveSubscriptionStore = create<ActiveSubscriptionStore>()(
             removeItem: (id: string) => {
                 set((state: ActiveSubscriptionStore) => ({
                     items: state.items.filter((i) => i.id !== id),
+                }));
+                useSyncTriggerStore.getState().markChanged();
+            },
+            reorderItems: (activeId: string, overId: string) => {
+                set((state: ActiveSubscriptionStore) => ({
+                    items: moveItem(state.items, activeId, overId),
                 }));
                 useSyncTriggerStore.getState().markChanged();
             },
@@ -116,6 +127,12 @@ export const useSubscriptionCandidateStore =
                 removeItem: (id: string) => {
                     set((state: SubscriptionCandidateStore) => ({
                         items: state.items.filter((i) => i.id !== id),
+                    }));
+                    useSyncTriggerStore.getState().markChanged();
+                },
+                reorderItems: (activeId: string, overId: string) => {
+                    set((state: SubscriptionCandidateStore) => ({
+                        items: moveItem(state.items, activeId, overId),
                     }));
                     useSyncTriggerStore.getState().markChanged();
                 },

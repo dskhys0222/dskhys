@@ -1,8 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { SortableItem, SortableList } from '@/components/Sortable';
 import type { Category } from '@/features/budget/constants/categories';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
 import { tableStyles } from './styles';
+
+const noop = () => {};
 
 interface SubscriptionTableProps {
     title: string;
@@ -14,7 +17,8 @@ interface SubscriptionTableProps {
     getEditPath?: (id: string) => string;
     onMove?: (id: string) => void;
     moveButtonLabel?: string;
-    onReorder?: (items: SubscriptionItem[]) => void;
+    /** 指定すると手動で並び替えられる（activeId の項目を overId の項目の位置へ移す） */
+    onReorder?: (activeId: string, overId: string) => void;
 }
 
 export function SubscriptionTable({
@@ -30,17 +34,12 @@ export function SubscriptionTable({
     onReorder,
 }: SubscriptionTableProps) {
     const navigate = useNavigate();
-    const [draggedId, setDraggedId] = useState<string | null>(null);
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchStartY, setTouchStartY] = useState<number | null>(null);
-    const [longPressTimerId, setLongPressTimerId] =
-        useState<NodeJS.Timeout | null>(null);
-    const [isLongPressMode, setIsLongPressMode] = useState<boolean>(false);
     const [swipedId, setSwipedId] = useState<string | null>(null);
     const [swipingId, setSwipingId] = useState<string | null>(null);
     const [swipeDelta, setSwipeDelta] = useState<number>(0);
     const [isSwipeAnimating, setIsSwipeAnimating] = useState<boolean>(false);
-    const [isDragAnimating, setIsDragAnimating] = useState<boolean>(false);
 
     const totalMonthly = items.reduce(
         (sum, item) => sum + item.pricePerMonth,
@@ -66,64 +65,10 @@ export function SubscriptionTable({
         }).format(price);
     };
 
-    const handleDragStart = (
-        e: React.DragEvent<HTMLButtonElement>,
-        id: string
-    ) => {
-        setDraggedId(id);
-        e.dataTransfer.effectAllowed = 'move';
-    };
-
-    const handleDragOver = (e: React.DragEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-    };
-
-    const handleDrop = (
-        e: React.DragEvent<HTMLButtonElement>,
-        targetId: string
-    ) => {
-        e.preventDefault();
-        if (!draggedId || draggedId === targetId || !onReorder) return;
-
-        const draggedIndex = items.findIndex((item) => item.id === draggedId);
-        const targetIndex = items.findIndex((item) => item.id === targetId);
-
-        if (draggedIndex === -1 || targetIndex === -1) return;
-
-        const newItems = [...items];
-        const [draggedItem] = newItems.splice(draggedIndex, 1);
-        newItems.splice(targetIndex, 0, draggedItem);
-
-        onReorder(newItems);
-        setIsDragAnimating(true);
-        setTimeout(() => {
-            setDraggedId(null);
-            setIsDragAnimating(false);
-        }, 300);
-    };
-
-    const handleDragEnd = () => {
-        setIsDragAnimating(true);
-        setTimeout(() => {
-            setDraggedId(null);
-            setIsDragAnimating(false);
-        }, 300);
-    };
-
     const handleTouchStart = (e: React.TouchEvent) => {
         setTouchStart(e.touches[0].clientX);
         setTouchStartY(e.touches[0].clientY);
         setSwipedId(null);
-        setIsLongPressMode(false);
-
-        // 0.5秒後にドラッグモード有効化
-        if (onReorder) {
-            const timer = setTimeout(() => {
-                setIsLongPressMode(true);
-            }, 500);
-            setLongPressTimerId(timer);
-        }
     };
 
     const handleTouchMove = (e: React.TouchEvent, id: string) => {
@@ -136,32 +81,13 @@ export function SubscriptionTable({
 
         // 水平移動が大きい場合、スワイプモードに切り替え
         if (deltaX > deltaY + 10) {
-            // スワイプ優先
-            if (longPressTimerId) {
-                clearTimeout(longPressTimerId);
-                setLongPressTimerId(null);
-            }
-            setIsLongPressMode(false);
             const delta = touchStart - touchCurrent;
             setSwipingId(id);
             setSwipeDelta(delta);
-        } else if (deltaY > deltaX + 10 && isLongPressMode) {
-            // 垂直移動でドラッグが有効な場合
-            setDraggedId(id);
         }
     };
 
     const handleTouchEnd = (e: React.TouchEvent, id: string) => {
-        if (longPressTimerId) {
-            clearTimeout(longPressTimerId);
-            setLongPressTimerId(null);
-        }
-
-        // ドラッグモード中の場合は処理しない
-        if (draggedId) {
-            return;
-        }
-
         if (touchStart === null) return;
 
         const touchEnd = e.changedTouches[0].clientX;
@@ -178,7 +104,6 @@ export function SubscriptionTable({
             }, 300);
             setTouchStart(null);
             setTouchStartY(null);
-            setIsLongPressMode(false);
             // タップの場合、クリックイベントが発火するのを許可
             return;
         }
@@ -232,7 +157,6 @@ export function SubscriptionTable({
 
         setTouchStart(null);
         setTouchStartY(null);
-        setIsLongPressMode(false);
         // スワイプを処理した場合、イベントの伝播を止める
         e.preventDefault();
     };
@@ -289,132 +213,160 @@ export function SubscriptionTable({
                 <>
                     {/* モバイル表示: カード */}
                     <div className={tableStyles.mobileCardList}>
-                        {items.map((item) => {
-                            const categoryColor = getCategoryColor(
-                                item.category
-                            );
-                            const categoryName =
-                                categories[item.category]?.name ||
-                                item.category;
-
-                            return (
-                                <div
-                                    key={item.id}
-                                    className={tableStyles.swipeContainer}
-                                >
-                                    {(swipingId === item.id ||
-                                        swipedId === item.id) && (
-                                        <div
-                                            className={`${tableStyles.swipeBackground} ${
-                                                getSwipeAction(item.id) ===
-                                                'delete'
-                                                    ? tableStyles.swipeBackgroundDelete
-                                                    : tableStyles.swipeBackgroundMove
-                                            }`}
-                                        >
-                                            {getSwipeAction(item.id) ===
-                                            'delete'
-                                                ? '🗑️'
-                                                : '➔'}
-                                        </div>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className={`${tableStyles.mobileCard} ${
-                                            draggedId === item.id
-                                                ? tableStyles.dragging
-                                                : swipedId === item.id
-                                                  ? tableStyles.swiped
-                                                  : ''
-                                        }`}
-                                        style={{
-                                            transform:
-                                                swipingId === item.id
-                                                    ? `translateX(${-swipeDelta}px)`
-                                                    : swipedId === item.id
-                                                      ? `translateX(-100%)`
-                                                      : 'translateX(0)',
-                                            transition:
-                                                swipedId === item.id ||
-                                                isSwipeAnimating ||
-                                                isDragAnimating
-                                                    ? 'transform 0.3s ease-out, opacity 0.3s ease-out'
-                                                    : 'none',
-                                        }}
-                                        draggable={onReorder && isLongPressMode}
-                                        onDragStart={(e) =>
-                                            handleDragStart(e, item.id)
-                                        }
-                                        onDragOver={handleDragOver}
-                                        onDrop={(e) => handleDrop(e, item.id)}
-                                        onDragEnd={handleDragEnd}
-                                        onTouchStart={(e) =>
-                                            handleTouchStart(e)
-                                        }
-                                        onTouchMove={(e) =>
-                                            handleTouchMove(e, item.id)
-                                        }
-                                        onTouchEnd={(e) =>
-                                            handleTouchEnd(e, item.id)
-                                        }
-                                        onClick={() => openDetail(item.id)}
-                                        onKeyDown={(e) => {
-                                            if (
-                                                e.key === 'Enter' ||
-                                                e.key === ' '
-                                            ) {
-                                                e.preventDefault();
-                                                openDetail(item.id);
-                                            }
-                                        }}
+                        <SortableList
+                            ids={items.map((item) => item.id)}
+                            onReorder={onReorder ?? noop}
+                        >
+                            {items.map((item) => {
+                                const categoryColor = getCategoryColor(
+                                    item.category
+                                );
+                                const categoryName =
+                                    categories[item.category]?.name ||
+                                    item.category;
+                                return (
+                                    <SortableItem
+                                        disabled={!onReorder}
+                                        key={item.id}
+                                        id={item.id}
+                                        label={item.name}
                                     >
-                                        <div className={tableStyles.cardRow}>
+                                        {({ setNodeRef, style, handle }) => (
                                             <div
+                                                ref={setNodeRef}
+                                                style={style}
                                                 className={
-                                                    tableStyles.categoryBadge
+                                                    tableStyles.sortableCard
                                                 }
-                                                style={{
-                                                    backgroundColor:
-                                                        categoryColor.bgColor,
-                                                    borderColor:
-                                                        categoryColor.borderColor,
-                                                    color: '#fff',
-                                                }}
                                             >
-                                                {categoryName}
+                                                {handle}
+                                                <div
+                                                    className={
+                                                        tableStyles.swipeContainer
+                                                    }
+                                                >
+                                                    {(swipingId === item.id ||
+                                                        swipedId ===
+                                                            item.id) && (
+                                                        <div
+                                                            className={`${tableStyles.swipeBackground} ${
+                                                                getSwipeAction(
+                                                                    item.id
+                                                                ) === 'delete'
+                                                                    ? tableStyles.swipeBackgroundDelete
+                                                                    : tableStyles.swipeBackgroundMove
+                                                            }`}
+                                                        >
+                                                            {getSwipeAction(
+                                                                item.id
+                                                            ) === 'delete'
+                                                                ? '🗑️'
+                                                                : '➔'}
+                                                        </div>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        className={`${tableStyles.mobileCard} ${
+                                                            swipedId === item.id
+                                                                ? tableStyles.swiped
+                                                                : ''
+                                                        }`}
+                                                        style={{
+                                                            transform:
+                                                                swipingId ===
+                                                                item.id
+                                                                    ? `translateX(${-swipeDelta}px)`
+                                                                    : swipedId ===
+                                                                        item.id
+                                                                      ? `translateX(-100%)`
+                                                                      : 'translateX(0)',
+                                                            transition:
+                                                                swipedId ===
+                                                                    item.id ||
+                                                                isSwipeAnimating
+                                                                    ? 'transform 0.3s ease-out, opacity 0.3s ease-out'
+                                                                    : 'none',
+                                                        }}
+                                                        onTouchStart={
+                                                            handleTouchStart
+                                                        }
+                                                        onTouchMove={(e) =>
+                                                            handleTouchMove(
+                                                                e,
+                                                                item.id
+                                                            )
+                                                        }
+                                                        onTouchEnd={(e) =>
+                                                            handleTouchEnd(
+                                                                e,
+                                                                item.id
+                                                            )
+                                                        }
+                                                        onClick={() =>
+                                                            openDetail(item.id)
+                                                        }
+                                                    >
+                                                        <div
+                                                            className={
+                                                                tableStyles.cardRow
+                                                            }
+                                                        >
+                                                            <div
+                                                                className={
+                                                                    tableStyles.categoryBadge
+                                                                }
+                                                                style={{
+                                                                    backgroundColor:
+                                                                        categoryColor.bgColor,
+                                                                    borderColor:
+                                                                        categoryColor.borderColor,
+                                                                    color: '#fff',
+                                                                }}
+                                                            >
+                                                                {categoryName}
+                                                            </div>
+                                                            <span
+                                                                className={
+                                                                    tableStyles.cardValue
+                                                                }
+                                                            >
+                                                                {item.name}
+                                                            </span>
+                                                        </div>
+                                                        <div
+                                                            className={
+                                                                tableStyles.cardRow
+                                                            }
+                                                        >
+                                                            <span
+                                                                className={
+                                                                    tableStyles.cardValue
+                                                                }
+                                                            >
+                                                                {formatPrice(
+                                                                    item.pricePerMonth
+                                                                )}
+                                                                /月
+                                                            </span>
+                                                            <span
+                                                                className={
+                                                                    tableStyles.cardValue
+                                                                }
+                                                            >
+                                                                {formatPrice(
+                                                                    item.pricePerYear
+                                                                )}
+                                                                /年
+                                                            </span>
+                                                        </div>
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <span
-                                                className={
-                                                    tableStyles.cardValue
-                                                }
-                                            >
-                                                {item.name}
-                                            </span>
-                                        </div>
-                                        <div className={tableStyles.cardRow}>
-                                            <span
-                                                className={
-                                                    tableStyles.cardValue
-                                                }
-                                            >
-                                                {formatPrice(
-                                                    item.pricePerMonth
-                                                )}
-                                                /月
-                                            </span>
-                                            <span
-                                                className={
-                                                    tableStyles.cardValue
-                                                }
-                                            >
-                                                {formatPrice(item.pricePerYear)}
-                                                /年
-                                            </span>
-                                        </div>
-                                    </button>
-                                </div>
-                            );
-                        })}
+                                        )}
+                                    </SortableItem>
+                                );
+                            })}
+                        </SortableList>
                     </div>
 
                     {/* デスクトップ表示: テーブル */}
@@ -424,6 +376,19 @@ export function SubscriptionTable({
                         <table className={tableStyles.table}>
                             <thead>
                                 <tr>
+                                    {onReorder && (
+                                        <th
+                                            className={`${tableStyles.th} ${tableStyles.handleCell}`}
+                                        >
+                                            <span
+                                                className={
+                                                    tableStyles.visuallyHidden
+                                                }
+                                            >
+                                                並び替え
+                                            </span>
+                                        </th>
+                                    )}
                                     <th className={tableStyles.th}>
                                         カテゴリー
                                     </th>
@@ -440,124 +405,195 @@ export function SubscriptionTable({
                                 </tr>
                             </thead>
                             <tbody>
-                                {items.map((item) => {
-                                    const categoryColor = getCategoryColor(
-                                        item.category
-                                    );
-                                    const categoryName =
-                                        categories[item.category]?.name ||
-                                        item.category;
+                                <SortableList
+                                    ids={items.map((item) => item.id)}
+                                    onReorder={onReorder ?? noop}
+                                >
+                                    {items.map((item) => {
+                                        const categoryColor = getCategoryColor(
+                                            item.category
+                                        );
+                                        const categoryName =
+                                            categories[item.category]?.name ||
+                                            item.category;
 
-                                    return (
-                                        <tr key={item.id}>
-                                            <td className={tableStyles.td}>
-                                                <div
-                                                    className={
-                                                        tableStyles.categoryBadge
-                                                    }
-                                                    style={{
-                                                        backgroundColor:
-                                                            categoryColor.bgColor,
-                                                        borderColor:
-                                                            categoryColor.borderColor,
-                                                        color: '#fff',
-                                                    }}
-                                                >
-                                                    {categoryName}
-                                                </div>
-                                            </td>
-                                            <td className={tableStyles.td}>
-                                                <Link
-                                                    to={getDetailPath(item.id)}
-                                                    className={
-                                                        tableStyles.nameLink
-                                                    }
-                                                >
-                                                    {item.name}
-                                                </Link>
-                                            </td>
-                                            <td
-                                                className={`${tableStyles.td} ${tableStyles.price}`}
+                                        return (
+                                            <SortableItem
+                                                disabled={!onReorder}
+                                                key={item.id}
+                                                id={item.id}
+                                                label={item.name}
                                             >
-                                                {formatPrice(
-                                                    item.pricePerMonth
-                                                )}
-                                            </td>
-                                            <td
-                                                className={`${tableStyles.td} ${tableStyles.price}`}
-                                            >
-                                                {formatPrice(item.pricePerYear)}
-                                            </td>
-                                            <td className={tableStyles.td}>
-                                                {item.remark ? (
-                                                    <span title={item.remark}>
-                                                        {item.remark.length > 15
-                                                            ? `${item.remark.substring(0, 15)}...`
-                                                            : item.remark}
-                                                    </span>
-                                                ) : (
-                                                    '-'
-                                                )}
-                                            </td>
-                                            {title.includes('契約中') && (
-                                                <td className={tableStyles.td}>
-                                                    {item.renewalMonth || '-'}
-                                                </td>
-                                            )}
-                                            <td className={tableStyles.td}>
-                                                <div
-                                                    style={{
-                                                        display: 'flex',
-                                                        gap: '0.25rem',
-                                                    }}
-                                                >
-                                                    <Link
-                                                        to={getEditPath(
-                                                            item.id
-                                                        )}
+                                                {({
+                                                    setNodeRef,
+                                                    style,
+                                                    isDragging,
+                                                    handle,
+                                                }) => (
+                                                    <tr
+                                                        ref={setNodeRef}
+                                                        style={style}
                                                         className={
-                                                            tableStyles.editButton
+                                                            isDragging
+                                                                ? tableStyles.draggingRow
+                                                                : undefined
                                                         }
                                                     >
-                                                        編集
-                                                    </Link>
-                                                    {onMove && (
-                                                        <button
-                                                            type="button"
+                                                        {handle && (
+                                                            <td
+                                                                className={`${tableStyles.td} ${tableStyles.handleCell}`}
+                                                            >
+                                                                {handle}
+                                                            </td>
+                                                        )}
+
+                                                        <td
                                                             className={
-                                                                tableStyles.moveButton
-                                                            }
-                                                            onClick={() =>
-                                                                onMove(item.id)
+                                                                tableStyles.td
                                                             }
                                                         >
-                                                            {moveButtonLabel}
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        className={
-                                                            tableStyles.deleteButton
-                                                        }
-                                                        onClick={() => {
-                                                            if (
-                                                                window.confirm(
-                                                                    `「${item.name}」を削除しますか？`
-                                                                )
-                                                            ) {
-                                                                onRemove(
-                                                                    item.id
-                                                                );
+                                                            <div
+                                                                className={
+                                                                    tableStyles.categoryBadge
+                                                                }
+                                                                style={{
+                                                                    backgroundColor:
+                                                                        categoryColor.bgColor,
+                                                                    borderColor:
+                                                                        categoryColor.borderColor,
+                                                                    color: '#fff',
+                                                                }}
+                                                            >
+                                                                {categoryName}
+                                                            </div>
+                                                        </td>
+                                                        <td
+                                                            className={
+                                                                tableStyles.td
                                                             }
-                                                        }}
-                                                    >
-                                                        削除
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                                        >
+                                                            <Link
+                                                                to={getDetailPath(
+                                                                    item.id
+                                                                )}
+                                                                className={
+                                                                    tableStyles.nameLink
+                                                                }
+                                                            >
+                                                                {item.name}
+                                                            </Link>
+                                                        </td>
+                                                        <td
+                                                            className={`${tableStyles.td} ${tableStyles.price}`}
+                                                        >
+                                                            {formatPrice(
+                                                                item.pricePerMonth
+                                                            )}
+                                                        </td>
+                                                        <td
+                                                            className={`${tableStyles.td} ${tableStyles.price}`}
+                                                        >
+                                                            {formatPrice(
+                                                                item.pricePerYear
+                                                            )}
+                                                        </td>
+                                                        <td
+                                                            className={
+                                                                tableStyles.td
+                                                            }
+                                                        >
+                                                            {item.remark ? (
+                                                                <span
+                                                                    title={
+                                                                        item.remark
+                                                                    }
+                                                                >
+                                                                    {item.remark
+                                                                        .length >
+                                                                    15
+                                                                        ? `${item.remark.substring(0, 15)}...`
+                                                                        : item.remark}
+                                                                </span>
+                                                            ) : (
+                                                                '-'
+                                                            )}
+                                                        </td>
+                                                        {title.includes(
+                                                            '契約中'
+                                                        ) && (
+                                                            <td
+                                                                className={
+                                                                    tableStyles.td
+                                                                }
+                                                            >
+                                                                {item.renewalMonth ||
+                                                                    '-'}
+                                                            </td>
+                                                        )}
+                                                        <td
+                                                            className={
+                                                                tableStyles.td
+                                                            }
+                                                        >
+                                                            <div
+                                                                className={
+                                                                    tableStyles.rowActions
+                                                                }
+                                                            >
+                                                                <Link
+                                                                    to={getEditPath(
+                                                                        item.id
+                                                                    )}
+                                                                    className={
+                                                                        tableStyles.editButton
+                                                                    }
+                                                                >
+                                                                    編集
+                                                                </Link>
+                                                                {onMove && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className={
+                                                                            tableStyles.moveButton
+                                                                        }
+                                                                        onClick={() =>
+                                                                            onMove(
+                                                                                item.id
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            moveButtonLabel
+                                                                        }
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    className={
+                                                                        tableStyles.deleteButton
+                                                                    }
+                                                                    onClick={() => {
+                                                                        if (
+                                                                            window.confirm(
+                                                                                `「${item.name}」を削除しますか？`
+                                                                            )
+                                                                        ) {
+                                                                            onRemove(
+                                                                                item.id
+                                                                            );
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    削除
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </SortableItem>
+                                        );
+                                    })}
+                                </SortableList>
                             </tbody>
                         </table>
                     </div>

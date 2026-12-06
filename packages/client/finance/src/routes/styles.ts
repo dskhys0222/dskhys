@@ -10,7 +10,12 @@ export const styles = {
         maxWidth: '4xl',
         marginInline: 'auto',
         paddingInline: { base: '4', md: '6' },
-        paddingBlock: { base: '4', md: '6' },
+        paddingTop: { base: '4', md: '6' },
+        // スマホでは下部のタブに隠れないよう、その高さぶん空ける
+        paddingBottom: {
+            base: 'calc(3.5rem + 1rem + env(safe-area-inset-bottom))',
+            md: '6',
+        },
     }),
     notFound: css({
         textAlign: 'center',
@@ -80,9 +85,12 @@ export const styles = {
     itemWrapperPcContainer: css({
         position: 'relative',
         display: 'flex',
+        alignItems: 'center',
+        gap: '1',
         flex: 1,
-        '& > :first-child': {
+        '& > fieldset': {
             flex: 1,
+            minWidth: 0,
         },
     }),
     deleteBackground: css({
@@ -100,15 +108,20 @@ export const styles = {
     }),
     itemWrapper: css({
         display: 'flex',
-        alignItems: 'flex-start',
-        gap: '2',
+        alignItems: 'center',
+        gap: '1',
         flex: 1,
         position: 'relative',
         zIndex: 1,
-        '& > :first-child': {
+        // スワイプ中、つまみの後ろに削除の背景が見えないようにする
+        backgroundColor: 'gray.50',
+        '& > fieldset': {
             flex: 1,
             minWidth: 0,
         },
+    }),
+    dragHandle: css({
+        alignSelf: 'stretch',
     }),
     deleteButton: css({
         position: 'absolute',
