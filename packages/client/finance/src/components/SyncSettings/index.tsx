@@ -221,9 +221,14 @@ export function FinanceSyncSettings() {
     const formattedLastSync = lastSyncedAt
         ? new Date(lastSyncedAt).toLocaleString('ja-JP')
         : null;
-    const serverExportedAt = serverSnapshot
-        ? new Date(serverSnapshot.snapshot.exportedAt).toLocaleString('ja-JP')
-        : null;
+    // revision が null なのは旧形式からの移行候補（保存時刻は意味がないので出さない）
+    const isLegacyCandidate = serverSnapshot?.revision === null;
+    const serverExportedAt =
+        serverSnapshot && !isLegacyCandidate
+            ? new Date(serverSnapshot.snapshot.exportedAt).toLocaleString(
+                  'ja-JP'
+              )
+            : null;
 
     const status = isSyncing
         ? '同期中...'
@@ -281,7 +286,9 @@ export function FinanceSyncSettings() {
             {hasConflict && (
                 <div className={styles.conflictBox}>
                     <span>
-                        このデバイスとサーバーの両方でデータが変更されています。どちらを残すか選んでください（選ばなかった方の変更は失われます）。
+                        {isLegacyCandidate
+                            ? 'このデバイスには未送信の変更（削除を含む）があり、サーバーには以前の形式のデータがあります。どちらを残すか選んでください。「サーバーのデータを残す」を選ぶと、このデバイスで空の部分を以前のデータで埋めて保存します。'
+                            : 'このデバイスとサーバーの両方でデータが変更されています。どちらを残すか選んでください（選ばなかった方の変更は失われます）。'}
                         {serverExportedAt &&
                             `サーバーのデータは ${serverExportedAt} に保存されたものです。`}
                     </span>

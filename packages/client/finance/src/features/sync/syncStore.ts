@@ -33,7 +33,8 @@ const SESSION_EXPIRED_MESSAGE =
 
 interface ServerSnapshot {
     snapshot: FinanceSnapshot;
-    revision: number;
+    /** null は旧形式から移行する候補（サーバーにまだ新形式がない） */
+    revision: number | null;
 }
 
 interface Context {
@@ -272,6 +273,11 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     portfolio,
                 });
                 if (!isSameContent(merged, local)) {
+                    // 未送信の変更（全件削除を含む）があるなら、旧データで勝手に埋めずに選ばせる
+                    if (useSyncTriggerStore.getState().dirty) {
+                        enterConflict({ snapshot: merged, revision: null });
+                        return;
+                    }
                     applySnapshot(merged);
                     set({ lastPullAt: new Date().toISOString() });
                 }
@@ -393,10 +399,13 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     const { serverSnapshot } = get();
                     if (strategy === 'server') {
                         if (serverSnapshot) {
-                            await run(
-                                async (ctx) => adopt(ctx, serverSnapshot),
-                                '取り込みに失敗しました'
-                            );
+                            await run(async (ctx) => {
+                                adopt(ctx, serverSnapshot);
+                                // 旧形式から移行する候補なら、取り込んだ内容を新形式で保存する
+                                if (serverSnapshot.revision === null) {
+                                    await upload(ctx, null);
+                                }
+                            }, '取り込みに失敗しました');
                         } else {
                             set({ hasConflict: false });
                             await get().restoreFromServer();

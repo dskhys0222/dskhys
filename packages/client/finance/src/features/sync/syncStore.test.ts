@@ -446,6 +446,12 @@ describe('useFinanceSyncStore', () => {
 
         await useFinanceSyncStore.getState().push();
 
+        // 未送信の変更があるので、旧データで埋めるかは選ばせる（直接は送らない）
+        expect(server.state.puts).toHaveLength(0);
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+
+        await useFinanceSyncStore.getState().resolveConflict('server');
+
         const sent = server.state.puts[0]?.snapshot as
             | FinanceSnapshot
             | undefined;
@@ -496,5 +502,42 @@ describe('useFinanceSyncStore', () => {
         await useFinanceSyncStore.getState().restoreFromServer();
 
         expect(localStorage.getItem('__proto__')).toBe('700');
+    });
+
+    it('初回同期前に全件削除していたら、旧形式データで勝手に復活させず競合にする', async () => {
+        server.state.legacyPortfolio = await encryptData(
+            JSON.stringify({ version: '1.0', stocks: [stock] }),
+            KEY
+        );
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().sync();
+
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+        expect(useStocksStore.getState().stocks).toEqual([]);
+        expect(server.state.puts).toHaveLength(0);
+
+        // 旧データで埋める方を選んだら、取り込んで新形式で保存する
+        await useFinanceSyncStore.getState().resolveConflict('server');
+        expect(useStocksStore.getState().stocks).toEqual([stock]);
+        expect(server.state.puts.at(-1)?.baseRevision).toBeNull();
+        expect(useFinanceSyncStore.getState().revision).toBe(1);
+    });
+
+    it('初回同期前の全件削除を残す方を選んだら、空のまま新形式で保存する', async () => {
+        server.state.legacyPortfolio = await encryptData(
+            JSON.stringify({ version: '1.0', stocks: [stock] }),
+            KEY
+        );
+        useSyncTriggerStore.getState().markChanged();
+        await useFinanceSyncStore.getState().sync();
+
+        await useFinanceSyncStore.getState().resolveConflict('local');
+
+        const sent = server.state.puts.at(-1)?.snapshot as
+            | FinanceSnapshot
+            | undefined;
+        expect(sent?.portfolio.stocks).toEqual([]);
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(false);
     });
 });
