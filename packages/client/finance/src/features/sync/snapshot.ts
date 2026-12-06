@@ -100,6 +100,11 @@ interface SyncTarget<T, Section> {
     collect: () => T;
     /** サーバーから届いた値を型どおりの値にする */
     normalize: (raw: unknown) => T;
+    /**
+     * 反映の前に、要らなくなった値を消す（section は正規化済みの区分全体）。
+     * すべての対象の clear が終わってから apply するので、ある対象の削除が別の対象の書き込みを消すことはない
+     */
+    clear?: (section: Section) => void;
     /** このデバイスのデータを置き換える（section は正規化済みの区分全体） */
     apply: (value: T, section: Section) => void;
     /** 「この区分は空」の判定に使うか。予算の残高・履歴のように、ほかの項目に従属するものは数えない */
@@ -127,8 +132,8 @@ const itemsStoreTarget = <T, Section>(
 
 /**
  * 予算項目名をキーに localStorage に置いている値（残高・履歴）を同期する。
- * 反映時は、新しい予算項目にない名前の値を消し、新しい予算項目の値を書き込む。
- * 消す対象を今の予算項目から決めるので、予算項目（items）より先に反映すること。
+ * 反映時は、新しい予算項目にない名前の値を消し（clear）、新しい予算項目の値を書き込む（apply）。
+ * 消す対象は今の予算項目から決める。clear はどの apply よりも先に走るので、予算項目の反映順には依存しない。
  */
 const budgetByNameTarget = <T>(options: {
     storageKey: (name: string) => string;
@@ -153,14 +158,16 @@ const budgetByNameTarget = <T>(options: {
         }
         return values;
     },
-    apply: (values, { items }) => {
+    clear: ({ items }) => {
         const nextNames = new Set(items.map((item) => item.name));
         for (const { name } of useBudgetStore.getState().items) {
             if (!nextNames.has(name)) {
                 localStorage.removeItem(options.storageKey(name));
             }
         }
-        for (const name of nextNames) {
+    },
+    apply: (values, { items }) => {
+        for (const { name } of items) {
             localStorage.setItem(
                 options.storageKey(name),
                 options.serialize(getOwn(values, name) ?? options.fallback)
@@ -199,7 +206,7 @@ export interface PortfolioData {
     customAggregations: CustomAggregation[];
 }
 
-/** 家計簿の同期対象（この順に反映する） */
+/** 家計簿の同期対象 */
 const budgetTargets: SyncTargets<BudgetData> = {
     amounts: budgetByNameTarget({
         storageKey: amountStorageKey,
@@ -224,7 +231,7 @@ const budgetTargets: SyncTargets<BudgetData> = {
     subscriptionCandidates: itemsStoreTarget(useSubscriptionCandidateStore),
 };
 
-/** ポートフォリオの同期対象（この順に反映する） */
+/** ポートフォリオの同期対象 */
 const portfolioTargets: SyncTargets<PortfolioData> = {
     stocks: portfolioStoreTarget({
         read: () => useStocksStore.getState().stocks,
@@ -276,7 +283,11 @@ const applySection = <Section>(
     targets: SyncTargets<Section>,
     section: Section
 ): void => {
-    for (const [key, target] of targetEntries(targets)) {
+    const entries = targetEntries(targets);
+    for (const [, target] of entries) {
+        target.clear?.(section);
+    }
+    for (const [key, target] of entries) {
         target.apply(section[key], section);
     }
 };

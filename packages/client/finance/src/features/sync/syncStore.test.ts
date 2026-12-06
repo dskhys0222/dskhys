@@ -414,6 +414,21 @@ describe('useFinanceSyncStore', () => {
         expect(localStorage.getItem('budget:history:旧項目')).toBeNull();
     });
 
+    it('古い項目の履歴キーと新しい項目の残高キーが同じでも、新しい残高を消さない', async () => {
+        useBudgetStore.setState({ items: [{ id: 'old', name: '食費' }] });
+        localStorage.setItem('食費', '100');
+        localStorage.setItem('budget:history:食費', '[]');
+        const snapshot = emptySnapshot();
+        snapshot.budget.items = [{ id: 'new', name: 'budget:history:食費' }];
+        snapshot.budget.amounts = { 'budget:history:食費': 700 };
+        await server.setFinance(snapshot, 1);
+
+        await useFinanceSyncStore.getState().restoreFromServer();
+
+        expect(localStorage.getItem('食費')).toBeNull();
+        expect(localStorage.getItem('budget:history:食費')).toBe('700');
+    });
+
     it('401 ならログアウト状態にしてエラーを表示する', async () => {
         vi.stubGlobal(
             'fetch',
