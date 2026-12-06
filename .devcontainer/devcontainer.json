@@ -1,0 +1,27 @@
+{
+    "name": "dskhys",
+    "image": "mcr.microsoft.com/devcontainers/javascript-node:4-24-bookworm",
+    "containerEnv": {
+        "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+    },
+    "postCreateCommand": "sudo corepack enable && corepack install && pnpm install",
+    "forwardPorts": [3000],
+    "portsAttributes": {
+        "3000": {
+            "label": "Finance (Vite)",
+            "protocol": "https",
+            "onAutoForward": "openBrowser"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": ["biomejs.biome"],
+            "settings": {
+                "editor.defaultFormatter": "biomejs.biome"
+            }
+        },
+        "codespaces": {
+            "openFiles": ["README.md"]
+        }
+    }
+}

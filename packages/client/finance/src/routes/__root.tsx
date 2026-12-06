@@ -27,7 +27,9 @@ function RootComponent() {
             <SyncConflictDialog />
             <TanStackDevtools
                 config={{
-                    position: 'bottom-right',
+                    // 下部はスマホのタブと重なるので、右端の中央に置く（開発時のみ表示される）
+                    triggerMode: 'fixed',
+                    position: 'middle-right',
                 }}
                 plugins={[
                     {
