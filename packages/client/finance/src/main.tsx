@@ -2,7 +2,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { StorageMigrationError } from './components/StorageMigrationError';
-import { migrateLegacyAmountKeys } from './features/budget/storage';
+import { migrateLegacyAmountKeysExclusively } from './features/budget/storage';
 import { useBudgetStore } from './features/budget/store/budgetStore';
 import {
     useCustomAggregationsStore,
@@ -11,18 +11,6 @@ import {
     useStocksStore,
 } from './features/portfolio/stores';
 import { routeTree } from './routeTree.gen';
-
-// 予算の残高を旧形式のキー（項目名そのもの）から budget:amount:<項目名> に移す（端末ごとに一度だけ）。
-// 書き込みに失敗したら通常の画面は出さない（新しいキーにない残高を 0 として表示・編集してしまうため）
-let migrationFailed = false;
-try {
-    migrateLegacyAmountKeys(
-        useBudgetStore.getState().items.map((item) => item.name)
-    );
-} catch (error) {
-    migrationFailed = true;
-    console.error('Failed to migrate budget amount keys:', error);
-}
 
 // ポートフォリオのストアを localStorage から初期化
 useStocksStore.getState().loadStocks();
@@ -47,17 +35,36 @@ declare module '@tanstack/react-router' {
     }
 }
 
+/**
+ * 予算の残高を旧形式のキー（項目名そのもの）から budget:amount:<項目名> に移す（端末ごとに一度だけ）。
+ * ほかのタブと同時に走らないよう排他にし、終わるまで画面を出さない。
+ * 書き込みに失敗したら通常の画面は出さない（新しいキーにない残高を 0 として表示・編集してしまうため）
+ */
+async function migrateBudgetAmountKeys(): Promise<boolean> {
+    try {
+        await migrateLegacyAmountKeysExclusively(() =>
+            useBudgetStore.getState().items.map((item) => item.name)
+        );
+        return true;
+    } catch (error) {
+        console.error('Failed to migrate budget amount keys:', error);
+        return false;
+    }
+}
+
 // Render the app
 const rootElement = document.getElementById('app');
 if (rootElement && !rootElement.innerHTML) {
     const root = ReactDOM.createRoot(rootElement);
-    root.render(
-        <StrictMode>
-            {migrationFailed ? (
-                <StorageMigrationError />
-            ) : (
-                <RouterProvider router={router} />
-            )}
-        </StrictMode>
-    );
+    void migrateBudgetAmountKeys().then((migrated) => {
+        root.render(
+            <StrictMode>
+                {migrated ? (
+                    <RouterProvider router={router} />
+                ) : (
+                    <StorageMigrationError />
+                )}
+            </StrictMode>
+        );
+    });
 }

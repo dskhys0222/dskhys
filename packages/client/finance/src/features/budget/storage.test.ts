@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AMOUNT_MIGRATION_DONE,
     AMOUNT_MIGRATION_FLAG_KEY,
+    AMOUNT_MIGRATION_LOCK,
     amountStorageKey,
     historyStorageKey,
     migrateLegacyAmountKeys,
+    migrateLegacyAmountKeysExclusively,
 } from './storage';
 
 describe('amountStorageKey / historyStorageKey', () => {
@@ -177,5 +179,70 @@ describe('migrateLegacyAmountKeys', () => {
         } as unknown as Storage;
 
         expect(() => migrateLegacyAmountKeys(['食費'], storage)).not.toThrow();
+    });
+
+    it('should clear the old key of an item named budget:amount:<other> when <other> does not exist', () => {
+        localStorage.setItem('budget:amount:Y', '20');
+
+        migrateLegacyAmountKeys(['budget:amount:Y']);
+
+        expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
+            '20'
+        );
+        // 後から項目 Y を作っても、別の項目の残高を Y の残高として読まない
+        expect(localStorage.getItem(amountStorageKey('Y'))).toBeNull();
+    });
+});
+
+describe('migrateLegacyAmountKeysExclusively', () => {
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    it('should not overwrite balances when another tab finished the migration while waiting for the lock', async () => {
+        localStorage.setItem('Y', '10');
+        localStorage.setItem('budget:amount:Y', '20');
+        const names = ['Y', 'budget:amount:Y'];
+        const request = vi.fn(async (name: string, callback: () => void) => {
+            expect(name).toBe(AMOUNT_MIGRATION_LOCK);
+            // ロックを待っている間に、別のタブが移行を終える
+            migrateLegacyAmountKeys(names);
+            callback();
+        });
+        const locks = { request } as unknown as LockManager;
+
+        await migrateLegacyAmountKeysExclusively(() => names, locks);
+
+        expect(request).toHaveBeenCalledOnce();
+        expect(localStorage.getItem(amountStorageKey('Y'))).toBe('10');
+        expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
+            '20'
+        );
+    });
+
+    it('should migrate directly when Web Locks are not available', async () => {
+        localStorage.setItem('食費', '3000');
+
+        await migrateLegacyAmountKeysExclusively(() => ['食費'], undefined);
+
+        expect(localStorage.getItem(amountStorageKey('食費'))).toBe('3000');
+    });
+
+    it('should reject when the migration fails inside the lock', async () => {
+        localStorage.setItem('食費', '3000');
+        const locks = {
+            request: async (_name: string, callback: () => void) => callback(),
+        } as unknown as LockManager;
+        const spy = vi
+            .spyOn(Storage.prototype, 'setItem')
+            .mockImplementation(() => {
+                throw new DOMException('full', 'QuotaExceededError');
+            });
+
+        await expect(
+            migrateLegacyAmountKeysExclusively(() => ['食費'], locks)
+        ).rejects.toThrow();
+        spy.mockRestore();
+        expect(localStorage.getItem('食費')).toBe('3000');
     });
 });

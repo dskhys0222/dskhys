@@ -135,7 +135,39 @@ export function migrateLegacyAmountKeys(
             // 新キーに入っているのは別の項目（名前が `budget:amount:<name>`）の旧残高なので、この項目の残高ではない
             target.removeItem(key);
         }
+        // 項目名が `budget:amount:Z` なら、その旧キーは項目 Z の残高キーと同じ。Z がないなら旧残高を残すと、
+        // あとで Z を作ったときにこの値を Z の残高として読んでしまうので消す（Z があるときは Z の処理で上書き・削除される）
+        if (
+            amount !== null &&
+            name.startsWith(AMOUNT_KEY_PREFIX) &&
+            !legacyAmounts.has(name.slice(AMOUNT_KEY_PREFIX.length))
+        ) {
+            target.removeItem(name);
+        }
     }
 
     target.setItem(AMOUNT_MIGRATION_FLAG_KEY, AMOUNT_MIGRATION_DONE);
+}
+
+/** 移行を同じオリジンの全タブで排他にするためのロック名 */
+export const AMOUNT_MIGRATION_LOCK = 'finance:budget-amount-migration';
+
+/**
+ * {@link migrateLegacyAmountKeys} を、同じオリジンのほかのタブと同時に走らないよう Web Locks の中で実行する。
+ * 移行状態はロックを取ってから読むので、先に別のタブが移行を終えていれば何もしない
+ * （古い読み取り結果で、別のタブが移した残高を上書きしない）。
+ * Web Locks が使えない環境ではそのまま実行する。
+ *
+ * @param getNames 予算項目名の一覧を返す関数（ロックを取ってから呼ぶ）
+ */
+export async function migrateLegacyAmountKeysExclusively(
+    getNames: () => readonly string[],
+    locks: LockManager | undefined = globalThis.navigator?.locks
+): Promise<void> {
+    const run = () => migrateLegacyAmountKeys(getNames());
+    if (!locks) {
+        run();
+        return;
+    }
+    await locks.request(AMOUNT_MIGRATION_LOCK, run);
 }
