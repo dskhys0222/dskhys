@@ -4,10 +4,8 @@ updates:
       directories:
           - "/"
           - "/packages/server/api"
-          - "/packages/client/budget"
+          - "/packages/client/finance"
           - "/packages/client/mf-scraper"
-          - "/packages/client/portfolio"
-          - "/packages/client/web"
       schedule:
           interval: "daily"
           time: "09:00"

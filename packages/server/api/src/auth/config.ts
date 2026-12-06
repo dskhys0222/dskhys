@@ -2,7 +2,7 @@ export const AUTH_BASE_PATH = '/api/auth';
 export const MAGIC_LINK_EXPIRES_IN_SECONDS = 10 * 60;
 
 /** クライアントのサブドメイン（https://<sub>.<ALLOWED_DOMAIN>） */
-const CLIENT_SUBDOMAINS = ['budget', 'portfolio'];
+const CLIENT_SUBDOMAINS = ['finance'];
 
 export interface AuthConfig {
     secret: string;
@@ -23,7 +23,7 @@ export interface AuthConfig {
  *
  * - AUTH_SECRET（必須）: セッションなどの署名・暗号化に使う秘密値
  * - ALLOWED_DOMAIN: 例 example.com。API は https://example.com、
- *   クライアントは https://budget.example.com などで動く前提
+ *   クライアントは https://finance.example.com で動く前提
  * - AUTH_BASE_URL: API のオリジン。省略時は https://<ALLOWED_DOMAIN>
  * - CORS_WHITELIST: 追加で信頼するオリジン（カンマ区切り。開発用など）
  */

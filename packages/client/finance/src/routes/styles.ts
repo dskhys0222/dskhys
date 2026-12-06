@@ -1,0 +1,100 @@
+import { css } from '../../styled-system/css';
+
+export const styles = {
+    app: css({
+        minHeight: '100dvh',
+        backgroundColor: 'gray.50',
+        color: 'gray.900',
+    }),
+    main: css({
+        maxWidth: '4xl',
+        marginInline: 'auto',
+        paddingInline: { base: '4', md: '6' },
+        paddingBlock: { base: '4', md: '6' },
+    }),
+    notFound: css({
+        textAlign: 'center',
+        padding: '12',
+        color: 'gray.500',
+    }),
+    pageStack: css({
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4',
+    }),
+    addItemForm: css({
+        display: 'flex',
+        gap: '2',
+        marginBottom: '4',
+    }),
+    itemWrapperContainer: css({
+        position: 'relative',
+        display: 'flex',
+        borderRadius: 'md',
+        overflow: 'hidden',
+    }),
+    itemWrapperDesktop: css({
+        display: 'flex',
+    }),
+    itemWrapperPcContainer: css({
+        position: 'relative',
+        display: 'flex',
+        flex: 1,
+        '& > :first-child': {
+            flex: 1,
+        },
+    }),
+    deleteBackground: css({
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        paddingRight: '3',
+        fontSize: 'xl',
+        pointerEvents: 'none',
+        zIndex: 0,
+        backgroundColor: 'red.500',
+        borderRadius: 'md',
+    }),
+    itemWrapper: css({
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '2',
+        flex: 1,
+        position: 'relative',
+        zIndex: 1,
+        '& > :first-child': {
+            flex: 1,
+            minWidth: 0,
+        },
+    }),
+    deleteButton: css({
+        position: 'absolute',
+        bottom: '2',
+        right: '2',
+        paddingInline: '3',
+        paddingBlock: '2',
+        backgroundColor: 'red.500',
+        color: 'white',
+        border: 'none',
+        borderRadius: 'md',
+        cursor: 'pointer',
+        flexShrink: 0,
+        _hover: {
+            backgroundColor: 'red.600',
+        },
+    }),
+    totalSummary: css({
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingInline: '4',
+        paddingBlock: '3',
+        backgroundColor: 'white',
+        borderRadius: 'md',
+        boxShadow: 'sm',
+        fontWeight: 'bold',
+        fontSize: 'lg',
+    }),
+} as const;

@@ -20,7 +20,7 @@ if (!email) {
 }
 
 const domain = process.env.ALLOWED_DOMAIN || 'localhost';
-const callbackURL = callbackArg || `https://budget.${domain}/settings`;
+const callbackURL = callbackArg || `https://finance.${domain}/settings`;
 
 try {
     await migrateAuthSchema();

@@ -18,8 +18,7 @@ jobs:
 
         outputs:
             api_changed: ${{ steps.changes.outputs.api }}
-            budget_changed: ${{ steps.changes.outputs.budget }}
-            portfolio_changed: ${{ steps.changes.outputs.portfolio }}
+            finance_changed: ${{ steps.changes.outputs.finance }}
 
         steps:
             - name: Checkout code
@@ -54,15 +53,8 @@ jobs:
                         - 'pnpm-lock.yaml'
                         - 'pnpm-workspace.yaml'
                         - 'package.json'
-                      budget:
-                        - 'packages/client/budget/**'
-                        - 'deployment/compose.yaml'
-                        - 'deployment/nginx/nginx.conf'
-                        - 'pnpm-lock.yaml'
-                        - 'pnpm-workspace.yaml'
-                        - 'package.json'
-                      portfolio:
-                        - 'packages/client/portfolio/**'
+                      finance:
+                        - 'packages/client/finance/**'
                         - 'deployment/compose.yaml'
                         - 'deployment/nginx/nginx.conf'
                         - 'pnpm-lock.yaml'
@@ -100,16 +92,10 @@ jobs:
                     echo "Skip api tests (no changes)"
                   fi
 
-                  if [ "${{ needs.lint.outputs.budget_changed }}" = "true" ]; then
-                    pnpm --filter @dskhys/budget run test
+                  if [ "${{ needs.lint.outputs.finance_changed }}" = "true" ]; then
+                    pnpm --filter @dskhys/finance run test
                   else
-                    echo "Skip budget tests (no changes)"
-                  fi
-
-                  if [ "${{ needs.lint.outputs.portfolio_changed }}" = "true" ]; then
-                    pnpm --filter @dskhys/portfolio run test
-                  else
-                    echo "Skip portfolio tests (no changes)"
+                    echo "Skip finance tests (no changes)"
                   fi
 
     build_api:
@@ -147,11 +133,11 @@ jobs:
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
 
-    build_budget:
-        name: Build Budget
+    build_finance:
+        name: Build Finance
         runs-on: ubuntu-latest
         needs: [lint, test]
-        if: needs.lint.outputs.budget_changed == 'true'
+        if: needs.lint.outputs.finance_changed == 'true'
 
         steps:
             - name: Checkout code
@@ -170,45 +156,13 @@ jobs:
               run: pnpm install --frozen-lockfile
 
             - name: Build
-              run: pnpm --filter @dskhys/budget run build
+              run: pnpm --filter @dskhys/finance run build
 
             - name: Upload dist artifact
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: budget-dist
-                  path: packages/client/budget/dist
-                  if-no-files-found: error
-
-    build_portfolio:
-        name: Build Portfolio
-        runs-on: ubuntu-latest
-        needs: [lint, test]
-        if: needs.lint.outputs.portfolio_changed == 'true'
-
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-            - name: Setup pnpm
-              uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-            - name: Setup Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: "package.json"
-                  cache: "pnpm"
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
-
-            - name: Build
-              run: pnpm --filter @dskhys/portfolio run build
-
-            - name: Upload dist artifact
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              with:
-                  name: portfolio-dist
-                  path: packages/client/portfolio/dist
+                  name: finance-dist
+                  path: packages/client/finance/dist
                   if-no-files-found: error
 
     deploy_api:
@@ -295,17 +249,17 @@ jobs:
                     docker compose ps
                   "
 
-    deploy_budget:
-        name: Deploy Budget
+    deploy_finance:
+        name: Deploy Finance
         runs-on: ubuntu-latest
-        needs: [lint, test, build_budget]
+        needs: [lint, test, build_finance]
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         permissions:
             contents: read
 
         steps:
             - name: Checkout files
-              if: needs.lint.outputs.budget_changed == 'true'
+              if: needs.lint.outputs.finance_changed == 'true'
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   sparse-checkout: |
@@ -313,14 +267,14 @@ jobs:
                       deployment/nginx/nginx.conf
 
             - name: Download dist artifact
-              if: needs.lint.outputs.budget_changed == 'true'
+              if: needs.lint.outputs.finance_changed == 'true'
               uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
-                  name: budget-dist
-                  path: budget-dist
+                  name: finance-dist
+                  path: finance-dist
 
             - name: Deploy to server
-              if: needs.lint.outputs.budget_changed == 'true'
+              if: needs.lint.outputs.finance_changed == 'true'
               env:
                   SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
                   SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -352,91 +306,22 @@ jobs:
                   "
 
                   # Upload dist atomically (tar + scp to avoid requiring rsync on the server)
-                  tar -C budget-dist -czf budget-dist.tgz .
-                  scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" budget-dist.tgz "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/static/budget-dist.tgz"
+                  tar -C finance-dist -czf finance-dist.tgz .
+                  scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" finance-dist.tgz "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/static/finance-dist.tgz"
                   ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" "${SSH_USER}@${SSH_HOST}" "
                     set -e
-                    rm -rf ${DEPLOY_PATH}/static/budget.tmp
-                    mkdir -p ${DEPLOY_PATH}/static/budget.tmp
-                    tar -xzf ${DEPLOY_PATH}/static/budget-dist.tgz -C ${DEPLOY_PATH}/static/budget.tmp
-                    rm -f ${DEPLOY_PATH}/static/budget-dist.tgz
-                    rm -rf ${DEPLOY_PATH}/static/budget
-                    mv ${DEPLOY_PATH}/static/budget.tmp ${DEPLOY_PATH}/static/budget
-                  "
-
-    deploy_portfolio:
-        name: Deploy Portfolio
-        runs-on: ubuntu-latest
-        needs: [lint, test, build_portfolio]
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-        permissions:
-            contents: read
-
-        steps:
-            - name: Checkout files
-              if: needs.lint.outputs.portfolio_changed == 'true'
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  sparse-checkout: |
-                      deployment/compose.yaml
-                      deployment/nginx/nginx.conf
-
-            - name: Download dist artifact
-              if: needs.lint.outputs.portfolio_changed == 'true'
-              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: portfolio-dist
-                  path: portfolio-dist
-
-            - name: Deploy to server
-              if: needs.lint.outputs.portfolio_changed == 'true'
-              env:
-                  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-                  SSH_HOST: ${{ secrets.SSH_HOST }}
-                  SSH_USER: ${{ secrets.SSH_USER }}
-                  SSH_PORT: ${{ secrets.SSH_PORT }}
-                  DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-                  DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
-              run: |
-                  set -e
-
-                  # Setup SSH
-                  mkdir -p ~/.ssh
-                  echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-                  chmod 600 ~/.ssh/deploy_key
-                  ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
-                  trap 'rm -f ~/.ssh/deploy_key' EXIT
-
-                  # Ensure directories exist
-                  ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" "${SSH_USER}@${SSH_HOST}" "mkdir -p ${DEPLOY_PATH}/nginx ${DEPLOY_PATH}/static"
-
-                  # Copy compose.yaml and nginx.conf
-                  scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" deployment/compose.yaml "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
-                  scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" deployment/nginx/nginx.conf "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/nginx/"
-
-                  # Replace domain placeholder in nginx.conf
-                  ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" "${SSH_USER}@${SSH_HOST}" "
-                    cd ${DEPLOY_PATH}/nginx
-                    sed -i 's/__DOMAIN_NAME__/${DOMAIN_NAME}/g' nginx.conf
-                  "
-
-                  # Upload dist atomically (tar + scp to avoid requiring rsync on the server)
-                  tar -C portfolio-dist -czf portfolio-dist.tgz .
-                  scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" portfolio-dist.tgz "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/static/portfolio-dist.tgz"
-                  ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" "${SSH_USER}@${SSH_HOST}" "
-                    set -e
-                    rm -rf ${DEPLOY_PATH}/static/portfolio.tmp
-                    mkdir -p ${DEPLOY_PATH}/static/portfolio.tmp
-                    tar -xzf ${DEPLOY_PATH}/static/portfolio-dist.tgz -C ${DEPLOY_PATH}/static/portfolio.tmp
-                    rm -f ${DEPLOY_PATH}/static/portfolio-dist.tgz
-                    rm -rf ${DEPLOY_PATH}/static/portfolio
-                    mv ${DEPLOY_PATH}/static/portfolio.tmp ${DEPLOY_PATH}/static/portfolio
+                    rm -rf ${DEPLOY_PATH}/static/finance.tmp
+                    mkdir -p ${DEPLOY_PATH}/static/finance.tmp
+                    tar -xzf ${DEPLOY_PATH}/static/finance-dist.tgz -C ${DEPLOY_PATH}/static/finance.tmp
+                    rm -f ${DEPLOY_PATH}/static/finance-dist.tgz
+                    rm -rf ${DEPLOY_PATH}/static/finance
+                    mv ${DEPLOY_PATH}/static/finance.tmp ${DEPLOY_PATH}/static/finance
                   "
 
     deploy_nginx:
         name: Deploy Nginx
         runs-on: ubuntu-latest
-        needs: [lint, test, deploy_api, deploy_budget, deploy_portfolio]
+        needs: [lint, test, deploy_api, deploy_finance]
         if: |
             always() &&
             needs.lint.result == 'success' &&

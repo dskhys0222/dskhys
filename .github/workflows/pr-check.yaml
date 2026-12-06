@@ -64,11 +64,11 @@ jobs:
             - name: Test API
               run: pnpm --filter @dskhys/api run test
 
-            - name: Test Budget
-              run: pnpm --filter @dskhys/budget run test
+            - name: Test Finance
+              run: pnpm --filter @dskhys/finance run test
 
-            - name: Test Portfolio
-              run: pnpm --filter @dskhys/portfolio run test
+            - name: Test mf-scraper
+              run: pnpm --filter @dskhys/mf-scraper run test
 
     build:
         name: Build
@@ -96,8 +96,8 @@ jobs:
             - name: Build API
               run: pnpm --filter @dskhys/api run build
 
-            - name: Build Budget
-              run: pnpm --filter @dskhys/budget run build
+            - name: Build Finance
+              run: pnpm --filter @dskhys/finance run build
 
-            - name: Build Portfolio
-              run: pnpm --filter @dskhys/portfolio run build
+            - name: Build mf-scraper
+              run: pnpm --filter @dskhys/mf-scraper run build

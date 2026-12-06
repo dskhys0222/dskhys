@@ -7,10 +7,7 @@ This is a private TypeScript monorepo (pnpm workspaces) for personal financial m
 ```
 packages/
   server/api/       — Express 5 REST API (@dskhys/api)
-  client/budget/    — Budget management PWA (@dskhys/budget)
-  client/portfolio/ — Stock portfolio manager (@dskhys/portfolio)
-  client/rss-reader/— RSS reader PWA (@dskhys/rss-reader)
-  client/web/       — Landing site (@dskhys/web)
+  client/finance/   — Budget + stock portfolio PWA (@dskhys/finance)
   client/mf-scraper/— MoneyForward CLI scraper (@dskhys/mf-scraper)
 ```
 
@@ -58,8 +55,7 @@ pnpm build          # Build all packages
 pnpm check          # format + test + build
 
 pnpm api <cmd>      # Run command in @dskhys/api
-pnpm budget <cmd>   # Run command in @dskhys/budget
-pnpm portfolio <cmd># Run command in @dskhys/portfolio
+pnpm finance <cmd>  # Run command in @dskhys/finance
 pnpm mf-scraper <cmd>
 ```
 

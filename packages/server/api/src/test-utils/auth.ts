@@ -24,7 +24,7 @@ export const createTestUser = async (
  * リクエストに付ける Cookie ヘッダーの値を返す
  */
 export const loginAs = async (email: string): Promise<string> => {
-    const url = await issueLoginLink(email, 'https://budget.example.test/');
+    const url = await issueLoginLink(email, 'https://finance.example.test/');
     const response = await auth.handler(new Request(url));
     const cookies = response.headers
         .getSetCookie()
