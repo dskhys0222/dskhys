@@ -1,4 +1,5 @@
-import { css, cva } from '../../../../../styled-system/css';
+import { css } from '../../../../../styled-system/css';
+import { button } from '../../../../shared/ui/button';
 
 export const styles = {
     container: css({
@@ -9,9 +10,9 @@ export const styles = {
         padding: '4',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.200',
+        borderColor: 'border',
         borderRadius: 'md',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
     }),
 
     headerRow: css({
@@ -24,7 +25,7 @@ export const styles = {
     name: css({
         fontSize: 'sm',
         fontWeight: 'semibold',
-        color: 'gray.800',
+        color: 'fg',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
@@ -34,7 +35,7 @@ export const styles = {
     amount: css({
         fontSize: 'lg',
         fontWeight: 'bold',
-        color: 'gray.900',
+        color: 'fg',
         textAlign: 'right',
         flexShrink: 0,
         fontVariantNumeric: 'tabular-nums',
@@ -45,59 +46,13 @@ export const styles = {
         gap: '2',
     }),
 
-    actionButton: cva({
-        base: {
-            appearance: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '9',
-            height: '9',
-            borderRadius: 'md',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-            fontSize: 'lg',
-            lineHeight: '1',
-            fontWeight: 'semibold',
-            cursor: 'pointer',
-            userSelect: 'none',
-            transitionProperty: 'background, border-color',
-            transitionDuration: 'fast',
-            _focusVisible: {
-                outline: '2px solid',
-                outlineColor: 'blue.500',
-                outlineOffset: '2px',
-            },
-        },
-        variants: {
-            kind: {
-                increase: {
-                    backgroundColor: 'blue.50',
-                    borderColor: 'blue.200',
-                    color: 'blue.800',
-                    _hover: { backgroundColor: 'blue.100' },
-                    _active: { backgroundColor: 'blue.200' },
-                },
-                decrease: {
-                    backgroundColor: 'gray.50',
-                    borderColor: 'gray.200',
-                    color: 'gray.800',
-                    _hover: { backgroundColor: 'gray.100' },
-                    _active: { backgroundColor: 'gray.200' },
-                },
-                history: {
-                    backgroundColor: 'white',
-                    borderColor: 'gray.200',
-                    color: 'gray.800',
-                    fontSize: 'sm',
-                    paddingInline: '2',
-                    width: 'auto',
-                    _hover: { backgroundColor: 'gray.50' },
-                    _active: { backgroundColor: 'gray.100' },
-                },
-            },
-        },
-    }),
+    actionButton: ({ kind }: { kind: 'increase' | 'decrease' | 'history' }) =>
+        kind === 'history'
+            ? button({ variant: 'secondary' })
+            : button({
+                  variant: kind === 'increase' ? 'soft' : 'secondary',
+                  size: 'icon',
+              }),
 
     dialogOverlay: css({
         position: 'fixed',
@@ -105,7 +60,7 @@ export const styles = {
         display: 'grid',
         placeItems: 'center',
         padding: '4',
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'bg.overlay',
         zIndex: 50,
         overflow: 'auto',
     }),
@@ -116,8 +71,8 @@ export const styles = {
         borderRadius: 'md',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.200',
-        backgroundColor: 'white',
+        borderColor: 'border',
+        backgroundColor: 'bg.surface',
         padding: '4',
         marginBlock: 'auto',
     }),
@@ -125,7 +80,7 @@ export const styles = {
     dialogTitle: css({
         fontSize: 'md',
         fontWeight: 'bold',
-        color: 'gray.900',
+        color: 'fg',
         marginBottom: '3',
     }),
 
@@ -144,21 +99,21 @@ export const styles = {
     label: css({
         fontSize: 'sm',
         fontWeight: 'medium',
-        color: 'gray.800',
+        color: 'fg',
     }),
 
     input: css({
         width: 'full',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.300',
+        borderColor: 'border.strong',
         borderRadius: 'md',
         paddingInline: '3',
         paddingBlock: '2',
         fontSize: 'md',
         _focusVisible: {
             outline: '2px solid',
-            outlineColor: 'blue.500',
+            outlineColor: 'focusRing',
             outlineOffset: '2px',
         },
     }),
@@ -169,52 +124,6 @@ export const styles = {
         gap: '2',
     }),
 
-    footerButton: cva({
-        base: {
-            appearance: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: '9',
-            paddingInline: '4',
-            borderRadius: 'md',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-            fontSize: 'sm',
-            fontWeight: 'semibold',
-            cursor: 'pointer',
-            transitionProperty: 'background, border-color',
-            transitionDuration: 'fast',
-            _disabled: {
-                opacity: 0.5,
-                cursor: 'not-allowed',
-            },
-            _focusVisible: {
-                outline: '2px solid',
-                outlineColor: 'blue.500',
-                outlineOffset: '2px',
-            },
-        },
-        variants: {
-            intent: {
-                ghost: {
-                    backgroundColor: 'white',
-                    borderColor: 'gray.200',
-                    color: 'gray.800',
-                    _hover: { backgroundColor: 'gray.50' },
-                    _active: { backgroundColor: 'gray.100' },
-                },
-                primary: {
-                    backgroundColor: 'blue.600',
-                    borderColor: 'blue.700',
-                    color: 'white',
-                    _hover: { backgroundColor: 'blue.700' },
-                    _active: { backgroundColor: 'blue.800' },
-                },
-            },
-        },
-        defaultVariants: {
-            intent: 'ghost',
-        },
-    }),
+    footerButton: ({ intent }: { intent: 'ghost' | 'primary' }) =>
+        button({ variant: intent === 'primary' ? 'primary' : 'secondary' }),
 } as const;

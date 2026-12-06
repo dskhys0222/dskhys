@@ -11,6 +11,10 @@ import {
     useStocksStore,
 } from './features/portfolio/stores';
 import { routeTree } from './routeTree.gen';
+import { initTheme } from './shared/theme';
+
+// ライト・ダークの設定を反映する（端末の設定の変化にも追従する）
+initTheme();
 
 // ポートフォリオのストアを localStorage から初期化
 useStocksStore.getState().loadStocks();

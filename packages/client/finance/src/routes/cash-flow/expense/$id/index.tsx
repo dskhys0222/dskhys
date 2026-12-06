@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { EXPENSE_CATEGORIES } from '@/features/budget/constants/categories';
 import { useExpenseStore } from '@/features/budget/store/expenseStore';
+import { button } from '@/shared/ui/button';
 import { styles } from '../../../styles';
+import { detailStyles } from '../../detail.styles';
 
 export const Route = createFileRoute('/cash-flow/expense/$id/')({
     component: ExpenseDetailPage,
@@ -23,15 +25,7 @@ function ExpenseDetailPage() {
                 <button
                     type="button"
                     onClick={() => navigate({ to: '/cash-flow' })}
-                    style={{
-                        padding: '0.75rem 1rem',
-                        backgroundColor: '#3b82f6',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '0.25rem',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={button({ variant: 'secondary' })}
                 >
                     戻る
                 </button>
@@ -40,152 +34,50 @@ function ExpenseDetailPage() {
     }
 
     const category = EXPENSE_CATEGORIES[item.category];
+    const formatYen = (value: number) =>
+        new Intl.NumberFormat('ja-JP', {
+            style: 'currency',
+            currency: 'JPY',
+        }).format(value);
 
     return (
         <div className={styles.pageStack}>
-            <h1
-                style={{
-                    fontSize: '1.5rem',
-                    fontWeight: 'bold',
-                    marginBottom: '1rem',
-                }}
-            >
-                {item.name}
-            </h1>
+            <h1 className={detailStyles.title}>{item.name}</h1>
 
-            <div
-                style={{
-                    padding: '1rem',
-                    backgroundColor: '#f3f4f6',
-                    borderRadius: '0.5rem',
-                    marginBottom: '1rem',
-                }}
-            >
-                <div
-                    style={{
-                        marginBottom: '0.75rem',
-                    }}
-                >
-                    <p
-                        style={{
-                            fontSize: '0.875rem',
-                            color: '#6b7280',
-                            marginBottom: '0.25rem',
-                        }}
-                    >
-                        カテゴリー
-                    </p>
-                    <p
-                        style={{
-                            fontSize: '1rem',
-                            fontWeight: 'bold',
-                        }}
-                    >
+            <dl className={detailStyles.card}>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>カテゴリー</dt>
+                    <dd className={detailStyles.value}>
                         {category?.name || item.category}
-                    </p>
+                    </dd>
                 </div>
-
-                <div
-                    style={{
-                        marginBottom: '0.75rem',
-                    }}
-                >
-                    <p
-                        style={{
-                            fontSize: '0.875rem',
-                            color: '#6b7280',
-                            marginBottom: '0.25rem',
-                        }}
-                    >
-                        月額
-                    </p>
-                    <p
-                        style={{
-                            fontSize: '1.25rem',
-                            fontWeight: 'bold',
-                        }}
-                    >
-                        {new Intl.NumberFormat('ja-JP', {
-                            style: 'currency',
-                            currency: 'JPY',
-                        }).format(item.pricePerMonth)}
-                    </p>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>月額</dt>
+                    <dd className={detailStyles.value}>
+                        {formatYen(item.pricePerMonth)}
+                    </dd>
                 </div>
-
-                <div
-                    style={{
-                        marginBottom: '0.75rem',
-                    }}
-                >
-                    <p
-                        style={{
-                            fontSize: '0.875rem',
-                            color: '#6b7280',
-                            marginBottom: '0.25rem',
-                        }}
-                    >
-                        年額
-                    </p>
-                    <p
-                        style={{
-                            fontSize: '1.25rem',
-                            fontWeight: 'bold',
-                        }}
-                    >
-                        {new Intl.NumberFormat('ja-JP', {
-                            style: 'currency',
-                            currency: 'JPY',
-                        }).format(item.pricePerYear)}
-                    </p>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>年額</dt>
+                    <dd className={detailStyles.value}>
+                        {formatYen(item.pricePerYear)}
+                    </dd>
                 </div>
-
                 {item.remark && (
-                    <div
-                        style={{
-                            marginBottom: '0.75rem',
-                        }}
-                    >
-                        <p
-                            style={{
-                                fontSize: '0.875rem',
-                                color: '#6b7280',
-                                marginBottom: '0.25rem',
-                            }}
-                        >
-                            備考
-                        </p>
-                        <p
-                            style={{
-                                fontSize: '1rem',
-                            }}
-                        >
-                            {item.remark}
-                        </p>
+                    <div className={detailStyles.column}>
+                        <dt className={detailStyles.term}>備考</dt>
+                        <dd className={detailStyles.remark}>{item.remark}</dd>
                     </div>
                 )}
-            </div>
+            </dl>
 
-            <div
-                style={{
-                    display: 'flex',
-                    gap: '0.5rem',
-                }}
-            >
+            <div className={detailStyles.actions}>
                 <button
                     type="button"
                     onClick={() =>
                         navigate({ to: `/cash-flow/expense/${id}/edit` })
                     }
-                    style={{
-                        flex: 1,
-                        padding: '0.75rem',
-                        backgroundColor: '#3b82f6',
-                        color: 'white',
-                        borderRadius: '0.25rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={detailStyles.actionButton('primary')}
                 >
                     編集
                 </button>
@@ -199,32 +91,14 @@ function ExpenseDetailPage() {
                             navigate({ to: '/cash-flow' });
                         }
                     }}
-                    style={{
-                        flex: 1,
-                        padding: '0.75rem',
-                        backgroundColor: '#ef4444',
-                        color: 'white',
-                        borderRadius: '0.25rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={detailStyles.actionButton('danger')}
                 >
                     削除
                 </button>
                 <button
                     type="button"
                     onClick={() => navigate({ to: '/cash-flow' })}
-                    style={{
-                        flex: 1,
-                        padding: '0.75rem',
-                        backgroundColor: '#6b7280',
-                        color: 'white',
-                        borderRadius: '0.25rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={detailStyles.actionButton('secondary')}
                 >
                     戻る
                 </button>

@@ -5,7 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/icons/ios/180.png" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // 描画前にライト・ダークを決め、白い画面が一瞬出るのを防ぐ（src/shared/theme.ts と同じ判定）
+      (() => {
+        var pref = 'system';
+        try {
+          pref = localStorage.getItem('finance-theme') || 'system';
+        } catch (_e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
     <meta
       name="description"
       content="家計簿・ポートフォリオ管理アプリケーション"

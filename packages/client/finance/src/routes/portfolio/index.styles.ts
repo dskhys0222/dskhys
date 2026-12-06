@@ -1,4 +1,5 @@
-import { css } from '../../../styled-system/css';
+import { css, cx } from '../../../styled-system/css';
+import { button } from '../../shared/ui/button';
 
 export const indexStyles = {
     page: css({
@@ -14,23 +15,17 @@ export const indexStyles = {
         gap: '1rem',
     }),
     title: css({
-        fontSize: 'xl',
+        fontSize: '2xl',
         fontWeight: 'bold',
-        color: 'gray.800',
+        color: 'fg',
         margin: 0,
     }),
-    addButton: css({
-        backgroundColor: 'green.600',
-        color: 'white',
-        padding: '0.5rem 1rem',
-        borderRadius: 'md',
-        textDecoration: 'none',
-        fontWeight: 'medium',
-        fontSize: 'sm',
-        _hover: {
-            backgroundColor: 'green.700',
-        },
+    addButton: button({ variant: 'primary' }),
+    headerActions: css({
+        display: 'flex',
+        gap: '2',
     }),
+    updateButton: button({ variant: 'soft' }),
     filters: css({
         display: 'flex',
         gap: '0.5rem',
@@ -39,14 +34,15 @@ export const indexStyles = {
     filterSelect: css({
         padding: '0.5rem',
         borderRadius: 'md',
-        border: '1px solid',
-        borderColor: 'gray.300',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'border.strong',
         fontSize: 'sm',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
     }),
     tableContainer: css({
         overflowX: 'auto',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'lg',
         boxShadow: 'sm',
     }),
@@ -58,49 +54,34 @@ export const indexStyles = {
     th: css({
         padding: '0.75rem',
         textAlign: 'left',
-        backgroundColor: 'gray.100',
+        backgroundColor: 'bg.subtle',
         fontWeight: 'semibold',
-        color: 'gray.700',
+        color: 'fg.secondary',
         whiteSpace: 'nowrap',
-        borderBottom: '1px solid',
-        borderColor: 'gray.200',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'border',
     }),
     td: css({
         padding: '0.75rem',
-        borderBottom: '1px solid',
-        borderColor: 'gray.100',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'border.subtle',
         whiteSpace: 'nowrap',
     }),
     ticker: css({
         fontWeight: 'bold',
-        color: 'green.700',
+        color: 'accent.fg',
     }),
-    actionButton: css({
-        padding: '0.25rem 0.5rem',
-        borderRadius: 'sm',
-        border: 'none',
-        cursor: 'pointer',
-        fontSize: 'xs',
-        marginRight: '0.25rem',
-    }),
-    editButton: css({
-        backgroundColor: 'blue.100',
-        color: 'blue.700',
-        _hover: {
-            backgroundColor: 'blue.200',
-        },
-    }),
-    deleteButton: css({
-        backgroundColor: 'red.100',
-        color: 'red.700',
-        _hover: {
-            backgroundColor: 'red.200',
-        },
-    }),
+    editButton: cx(
+        button({ variant: 'secondary', size: 'sm' }),
+        css({ marginRight: '1' })
+    ),
+    deleteButton: button({ variant: 'danger', size: 'sm' }),
     emptyState: css({
         textAlign: 'center',
         padding: '3rem',
-        color: 'gray.500',
+        color: 'fg.muted',
     }),
     mobileCard: css({
         display: 'block',
@@ -120,7 +101,7 @@ export const indexStyles = {
         gap: '0.5rem',
     }),
     card: css({
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'lg',
         padding: '0.5rem 1rem',
         boxShadow: 'sm',
@@ -132,18 +113,18 @@ export const indexStyles = {
     }),
     cardTicker: css({
         fontWeight: 'bold',
-        color: 'green.700',
+        color: 'accent.fg',
         fontSize: 'lg',
     }),
     cardName: css({
         fontSize: 'xs',
-        color: 'gray.600',
+        color: 'fg.muted',
     }),
     cardBody: css({
         display: 'grid',
         gridTemplateColumns: 'repeat(4, 1fr)',
         gap: '0.5rem',
-        color: 'gray.400',
+        color: 'fg.muted',
         fontSize: 'xs',
     }),
     sortableCard: css({
@@ -160,8 +141,8 @@ export const indexStyles = {
         paddingInline: '0.25rem',
     }),
     draggingRow: css({
-        backgroundColor: 'white',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+        backgroundColor: 'bg.surface',
+        boxShadow: 'overlay',
     }),
     visuallyHidden: css({
         srOnly: true,
@@ -176,12 +157,12 @@ export const indexStyles = {
         right: 0,
         bottom: 0,
         width: '100px',
-        backgroundColor: 'red.600',
+        backgroundColor: 'danger.solid',
         borderRadius: 'xl',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: 'white',
+        color: 'fg.onSolid',
         fontSize: '2rem',
     }),
     cardValueAmount: css({

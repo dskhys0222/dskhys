@@ -179,15 +179,15 @@ const handleStyle = css({
     border: 'none',
     borderRadius: 'md',
     background: 'transparent',
-    color: 'gray.400',
+    color: 'fg.muted',
     cursor: 'grab',
     // ドラッグ中にページがスクロールしないようにする
     touchAction: 'none',
-    _hover: { color: 'gray.600', background: 'gray.100' },
+    _hover: { color: 'fg', background: 'bg.muted' },
     _active: { cursor: 'grabbing' },
     _focusVisible: {
         outline: '2px solid',
-        outlineColor: 'blue.500',
+        outlineColor: 'focusRing',
     },
 });
 

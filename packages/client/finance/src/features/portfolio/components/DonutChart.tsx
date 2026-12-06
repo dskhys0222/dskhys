@@ -1,5 +1,7 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { AggregatedData } from '@/features/portfolio/types';
+import { profitLossClass } from '@/shared/ui/profitLoss';
+import { token } from '../../../../styled-system/tokens';
 import { donutChartStyles } from './DonutChart.styles';
 
 interface DonutChartProps {
@@ -93,6 +95,8 @@ export function DonutChart({
                             outerRadius={80}
                             startAngle={90}
                             endAngle={-270}
+                            // 区切り線をカードの背景色にして、ダークモードでも白く浮かないようにする
+                            stroke={token.var('colors.bg.surface')}
                         >
                             {data.map((entry, index) => (
                                 <Cell
@@ -106,6 +110,12 @@ export function DonutChart({
                                 `${formatCurrency(Number(value))} (${(data.find((d) => d.name === name)?.percentage ?? 0).toFixed(1)}%)`,
                                 String(name ?? ''),
                             ]}
+                            contentStyle={{
+                                backgroundColor: token.var('colors.bg.surface'),
+                                borderColor: token.var('colors.border'),
+                                color: token.var('colors.fg'),
+                            }}
+                            itemStyle={{ color: token.var('colors.fg') }}
                         />
                         <text
                             x="50%"
@@ -114,7 +124,7 @@ export function DonutChart({
                             dominantBaseline="central"
                             fontSize="14"
                             fontWeight="600"
-                            fill="gray"
+                            fill={token.var('colors.fg.muted')}
                         >
                             {title}
                         </text>
@@ -192,16 +202,7 @@ export function DonutChart({
                                         )}
                                     {showProfitLossAmount && (
                                         <td
-                                            className={`${donutChartStyles.legendTd} ${donutChartStyles.legendTdRight}`}
-                                            style={{
-                                                color:
-                                                    item.profitLoss ===
-                                                    undefined
-                                                        ? undefined
-                                                        : item.profitLoss >= 0
-                                                          ? '#16a34a'
-                                                          : '#dc2626',
-                                            }}
+                                            className={`${donutChartStyles.legendTd} ${donutChartStyles.legendTdRight} ${profitLossClass(item.profitLoss)}`}
                                         >
                                             {item.profitLoss === undefined
                                                 ? '-'
@@ -210,17 +211,7 @@ export function DonutChart({
                                     )}
                                     {showProfitLossRate && (
                                         <td
-                                            className={`${donutChartStyles.legendTd} ${donutChartStyles.legendTdRight}`}
-                                            style={{
-                                                color:
-                                                    item.profitLossRate ===
-                                                    undefined
-                                                        ? undefined
-                                                        : item.profitLossRate >=
-                                                            0
-                                                          ? '#16a34a'
-                                                          : '#dc2626',
-                                            }}
+                                            className={`${donutChartStyles.legendTd} ${donutChartStyles.legendTdRight} ${profitLossClass(item.profitLossRate)}`}
                                         >
                                             {item.profitLossRate === undefined
                                                 ? '-'
@@ -231,13 +222,7 @@ export function DonutChart({
                             );
                         })}
                         {showTotal && (
-                            <tr
-                                style={{
-                                    borderTop: '2px solid',
-                                    borderColor: '#d1d5db',
-                                    fontWeight: 'bold',
-                                }}
-                            >
+                            <tr className={donutChartStyles.totalRow}>
                                 <td className={donutChartStyles.legendTd}>
                                     合計
                                 </td>

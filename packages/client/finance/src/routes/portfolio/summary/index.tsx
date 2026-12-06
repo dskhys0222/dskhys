@@ -13,6 +13,8 @@ import {
     calculateTotalValue,
 } from '@/features/portfolio/utils/aggregation';
 import { aggregateDividendInfo } from '@/features/portfolio/utils/dividend';
+import { profitLossClass } from '@/shared/ui/profitLoss';
+import { cx } from '../../../../styled-system/css';
 import { summaryStyles } from './index.styles';
 
 export const Route = createFileRoute('/portfolio/summary/')({
@@ -164,13 +166,10 @@ function SummaryLayout() {
                             評価損益
                         </div>
                         <div
-                            className={summaryStyles.summaryValue}
-                            style={{
-                                color:
-                                    totalProfitLoss >= 0
-                                        ? '#16a34a'
-                                        : '#dc2626',
-                            }}
+                            className={cx(
+                                summaryStyles.summaryValue,
+                                profitLossClass(totalProfitLoss)
+                            )}
                         >
                             {formatCurrency(totalProfitLoss)}
                         </div>

@@ -25,14 +25,7 @@ function CashFlowPage() {
 
     return (
         <div className={styles.pageStack}>
-            <h1
-                style={{
-                    fontSize: '1.5rem',
-                    fontWeight: 'bold',
-                }}
-            >
-                収支管理
-            </h1>
+            <h1 className={styles.pageTitle}>収支管理</h1>
 
             <SubscriptionTable
                 title="収入"

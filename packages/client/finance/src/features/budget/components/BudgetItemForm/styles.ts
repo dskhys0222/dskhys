@@ -1,4 +1,5 @@
 import { css, cx } from '../../../../../styled-system/css';
+import { button } from '../../../../shared/ui/button';
 
 const control = css({
     width: '100%',
@@ -6,38 +7,26 @@ const control = css({
     paddingBlock: '2',
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: 'gray.300',
+    borderColor: 'border.strong',
     borderRadius: 'lg',
-    backgroundColor: 'white',
+    backgroundColor: 'bg.surface',
     fontSize: 'md',
     _focus: {
         outline: 'none',
-        borderColor: 'blue.500',
-        boxShadow: '0 0 0 1px var(--colors-blue-500)',
+        borderColor: 'focusRing',
+        boxShadow: '0 0 0 1px token(colors.focusRing)',
     },
 });
 
 const controlError = css({
-    borderColor: 'red.500',
+    borderColor: 'danger.solid',
     _focus: {
-        borderColor: 'red.500',
-        boxShadow: '0 0 0 1px var(--colors-red-500)',
+        borderColor: 'danger.solid',
+        boxShadow: '0 0 0 1px token(colors.danger.solid)',
     },
 });
 
-const button = css({
-    flex: 1,
-    paddingBlock: '3',
-    color: 'white',
-    border: 'none',
-    borderRadius: 'lg',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-    _disabled: {
-        opacity: 0.6,
-        cursor: 'not-allowed',
-    },
-});
+const fill = css({ flex: 1 });
 
 export const formStyles = {
     page: css({
@@ -53,14 +42,9 @@ export const formStyles = {
     title: css({
         fontSize: '2xl',
         fontWeight: 'bold',
+        color: 'fg',
     }),
-    closeButton: css({
-        paddingInline: '2',
-        background: 'none',
-        border: 'none',
-        fontSize: 'xl',
-        cursor: 'pointer',
-    }),
+    closeButton: button({ variant: 'ghost', size: 'icon' }),
     form: css({
         display: 'flex',
         flexDirection: 'column',
@@ -80,30 +64,18 @@ export const formStyles = {
         fontWeight: 'bold',
     }),
     required: css({
-        color: 'red.500',
+        color: 'danger.fg',
         marginLeft: '1',
     }),
     control: (hasError: boolean) => cx(control, hasError && controlError),
     error: css({
         fontSize: 'sm',
-        color: 'red.500',
+        color: 'danger.fg',
     }),
     buttons: css({
         display: 'flex',
         gap: '4',
     }),
-    submitButton: cx(
-        button,
-        css({
-            backgroundColor: 'blue.500',
-            _hover: { backgroundColor: 'blue.600' },
-        })
-    ),
-    cancelButton: cx(
-        button,
-        css({
-            backgroundColor: 'gray.400',
-            _hover: { backgroundColor: 'gray.500' },
-        })
-    ),
+    submitButton: cx(button({ variant: 'primary', size: 'lg' }), fill),
+    cancelButton: cx(button({ variant: 'secondary', size: 'lg' }), fill),
 };

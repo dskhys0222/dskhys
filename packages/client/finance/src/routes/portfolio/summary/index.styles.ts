@@ -1,4 +1,5 @@
-import { css } from '../../../../styled-system/css';
+import { css, cx } from '../../../../styled-system/css';
+import { button } from '../../../shared/ui/button';
 
 export const summaryStyles = {
     page: css({
@@ -15,20 +16,22 @@ export const summaryStyles = {
         },
     }),
     summaryCard: css({
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'lg',
         padding: '1rem',
-        boxShadow: 'sm',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'border',
     }),
     summaryLabel: css({
         fontSize: 'sm',
-        color: 'gray.600',
+        color: 'fg.muted',
         marginBottom: '0.25rem',
     }),
+    /** 色は付けない（損益の値は profitLossClass で色を付ける） */
     summaryValue: css({
         fontSize: 'xl',
         fontWeight: 'bold',
-        color: 'gray.900',
         textAlign: 'right',
     }),
     chartsGrid: css({
@@ -48,7 +51,7 @@ export const summaryStyles = {
     sectionTitle: css({
         fontSize: 'md',
         fontWeight: 'semibold',
-        color: 'gray.700',
+        color: 'fg.secondary',
     }),
     customChartContainer: css({
         position: 'relative',
@@ -65,78 +68,19 @@ export const summaryStyles = {
     }),
     dragHandle: css({
         alignSelf: 'flex-end',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         boxShadow: 'sm',
     }),
-    deleteButton: css({
-        padding: '0.25rem 0.5rem',
-        backgroundColor: 'red.100',
-        color: 'red.700',
-        border: 'none',
-        borderRadius: 'sm',
-        fontSize: 'xs',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'red.200',
-        },
-    }),
-    editButton: css({
-        padding: '0.25rem 0.5rem',
-        backgroundColor: 'blue.100',
-        color: 'blue.700',
-        border: 'none',
-        borderRadius: 'sm',
-        fontSize: 'xs',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'blue.200',
-        },
-    }),
-    toggleButton: css({
-        padding: '0.25rem 0.5rem',
-        backgroundColor: 'purple.100',
-        color: 'purple.700',
-        border: 'none',
-        borderRadius: 'sm',
-        fontSize: 'xs',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'purple.200',
-        },
-    }),
+    deleteButton: button({ variant: 'danger', size: 'sm' }),
+    editButton: button({ variant: 'secondary', size: 'sm' }),
+    toggleButton: button({ variant: 'soft', size: 'sm' }),
     emptyState: css({
         textAlign: 'center',
         padding: '3rem',
-        color: 'gray.500',
+        color: 'fg.muted',
     }),
-    addButton: css({
-        display: 'inline-block',
-        marginTop: '1rem',
-        backgroundColor: 'green.600',
-        color: 'white',
-        padding: '0.75rem 1.5rem',
-        borderRadius: 'md',
-        textDecoration: 'none',
-        fontWeight: 'medium',
-        _hover: {
-            backgroundColor: 'green.700',
-        },
-    }),
-    addCustomButton: css({
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.5rem',
-        padding: '0.5rem 1rem',
-        backgroundColor: 'green.600',
-        color: 'white',
-        borderRadius: 'md',
-        textDecoration: 'none',
-        fontWeight: 'medium',
-        fontSize: 'sm',
-        _hover: {
-            backgroundColor: 'green.700',
-        },
-    }),
+    addButton: cx(button({ variant: 'primary' }), css({ marginTop: '4' })),
+    addCustomButton: button({ variant: 'primary' }),
     addButtonContainer: css({
         display: 'flex',
         justifyContent: 'center',
