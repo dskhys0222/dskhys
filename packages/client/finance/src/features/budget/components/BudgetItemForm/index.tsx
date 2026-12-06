@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { Category } from '@/features/budget/constants/categories';
 import {
+    type BudgetItemFormInput,
     type BudgetItemFormValues,
     budgetItemSchema,
     toBudgetItem,
@@ -14,7 +15,7 @@ interface BudgetItemFormProps {
     title: string;
     categories: Record<string, Category>;
     /** 変更画面で現在の値を入れる。登録画面では省略する */
-    initialValues?: Partial<BudgetItemFormValues>;
+    initialValues?: Partial<BudgetItemFormInput>;
     nameLabel?: string;
     submitLabel: string;
     /** サブスクのみ更新月を入力する */
@@ -40,7 +41,7 @@ export function BudgetItemForm({
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
-    } = useForm<BudgetItemFormValues>({
+    } = useForm<BudgetItemFormInput, unknown, BudgetItemFormValues>({
         resolver: zodResolver(budgetItemSchema),
         defaultValues: {
             category: Object.keys(categories)[0] ?? '',
@@ -52,6 +53,10 @@ export function BudgetItemForm({
             ...initialValues,
         },
     });
+
+    // エラー文を入力欄の説明として読み上げられるよう、id で関連付ける
+    const errorId = (field: keyof BudgetItemFormInput) =>
+        errors[field] ? `${field}-error` : undefined;
 
     return (
         <div className={formStyles.page}>
@@ -82,6 +87,8 @@ export function BudgetItemForm({
                         <select
                             id="category"
                             className={formStyles.control(!!errors.category)}
+                            aria-invalid={!!errors.category}
+                            aria-describedby={errorId('category')}
                             {...register('category')}
                         >
                             {Object.entries(categories).map(
@@ -93,7 +100,10 @@ export function BudgetItemForm({
                             )}
                         </select>
                         {errors.category && (
-                            <span className={formStyles.error}>
+                            <span
+                                id="category-error"
+                                className={formStyles.error}
+                            >
                                 {errors.category.message}
                             </span>
                         )}
@@ -109,10 +119,11 @@ export function BudgetItemForm({
                             type="text"
                             className={formStyles.control(!!errors.name)}
                             aria-invalid={!!errors.name}
+                            aria-describedby={errorId('name')}
                             {...register('name')}
                         />
                         {errors.name && (
-                            <span className={formStyles.error}>
+                            <span id="name-error" className={formStyles.error}>
                                 {errors.name.message}
                             </span>
                         )}
@@ -134,12 +145,16 @@ export function BudgetItemForm({
                                 !!errors.pricePerMonth
                             )}
                             aria-invalid={!!errors.pricePerMonth}
+                            aria-describedby={errorId('pricePerMonth')}
                             {...register('pricePerMonth', {
                                 valueAsNumber: true,
                             })}
                         />
                         {errors.pricePerMonth && (
-                            <span className={formStyles.error}>
+                            <span
+                                id="pricePerMonth-error"
+                                className={formStyles.error}
+                            >
                                 {errors.pricePerMonth.message}
                             </span>
                         )}
@@ -161,12 +176,16 @@ export function BudgetItemForm({
                                 !!errors.pricePerYear
                             )}
                             aria-invalid={!!errors.pricePerYear}
+                            aria-describedby={errorId('pricePerYear')}
                             {...register('pricePerYear', {
                                 valueAsNumber: true,
                             })}
                         />
                         {errors.pricePerYear && (
-                            <span className={formStyles.error}>
+                            <span
+                                id="pricePerYear-error"
+                                className={formStyles.error}
+                            >
                                 {errors.pricePerYear.message}
                             </span>
                         )}
@@ -181,10 +200,14 @@ export function BudgetItemForm({
                             rows={3}
                             className={formStyles.control(!!errors.remark)}
                             aria-invalid={!!errors.remark}
+                            aria-describedby={errorId('remark')}
                             {...register('remark')}
                         />
                         {errors.remark && (
-                            <span className={formStyles.error}>
+                            <span
+                                id="remark-error"
+                                className={formStyles.error}
+                            >
                                 {errors.remark.message}
                             </span>
                         )}
@@ -200,18 +223,21 @@ export function BudgetItemForm({
                             </label>
                             <input
                                 id="renewalMonth"
-                                type="number"
+                                type="text"
                                 inputMode="numeric"
-                                min={1}
-                                max={12}
+                                placeholder="1〜12"
                                 className={formStyles.control(
                                     !!errors.renewalMonth
                                 )}
                                 aria-invalid={!!errors.renewalMonth}
+                                aria-describedby={errorId('renewalMonth')}
                                 {...register('renewalMonth')}
                             />
                             {errors.renewalMonth && (
-                                <span className={formStyles.error}>
+                                <span
+                                    id="renewalMonth-error"
+                                    className={formStyles.error}
+                                >
                                     {errors.renewalMonth.message}
                                 </span>
                             )}

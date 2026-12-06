@@ -38,6 +38,8 @@ function EditCustomAggregationPage() {
                 <h2 className={styles.title}>カスタム集計を編集</h2>
             </div>
             <CustomAggregationForm
+                // 別の集計の編集画面へ移ったときに前の値が残らないよう作り直す
+                key={id}
                 stocks={stocks}
                 aggregation={aggregation}
                 submitLabel="更新"

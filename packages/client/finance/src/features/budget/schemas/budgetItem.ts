@@ -10,20 +10,27 @@ const amount = (label: string) =>
  */
 export const budgetItemSchema = z.object({
     category: z.string().min(1, 'カテゴリを選択してください'),
-    name: z
-        .string()
-        .trim()
-        .min(1, '名称は必須です')
-        .max(100, '名称は100文字以内で入力してください'),
+    name: z.string().trim().min(1, '名称は必須です'),
     pricePerMonth: amount('月額'),
     pricePerYear: amount('年額'),
     remark: z.string().max(500, '備考は500文字以内で入力してください'),
+    // 空欄は未設定。"01" のような表記も受け付け、"1" に正規化して保存する
     renewalMonth: z
         .string()
-        .regex(/^(|[1-9]|1[0-2])$/, '更新月は1〜12で入力してください'),
+        .trim()
+        .refine(
+            (value) => value === '' || isMonth(Number(value)),
+            '更新月は1〜12の整数で入力してください'
+        )
+        .transform((value) => (value === '' ? '' : String(Number(value)))),
 });
 
-export type BudgetItemFormValues = z.infer<typeof budgetItemSchema>;
+function isMonth(value: number) {
+    return Number.isInteger(value) && value >= 1 && value <= 12;
+}
+
+export type BudgetItemFormInput = z.input<typeof budgetItemSchema>;
+export type BudgetItemFormValues = z.output<typeof budgetItemSchema>;
 
 /** フォームの値をストアに保存する形に変換する（空欄は未設定として扱う） */
 export function toBudgetItem(values: BudgetItemFormValues) {

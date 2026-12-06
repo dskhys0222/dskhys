@@ -135,6 +135,9 @@ function App() {
                         type="text"
                         aria-label="管理対象"
                         aria-invalid={!!errors.name}
+                        aria-describedby={
+                            errors.name ? 'add-item-error' : undefined
+                        }
                         className={styles.addItemInput}
                         placeholder="管理対象を入力"
                         {...register('name')}
@@ -144,7 +147,7 @@ function App() {
                     </button>
                 </div>
                 {errors.name && (
-                    <span className={styles.addItemError}>
+                    <span id="add-item-error" className={styles.addItemError}>
                         {errors.name.message}
                     </span>
                 )}

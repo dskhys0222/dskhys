@@ -4,17 +4,6 @@ import type {
     CustomAggregationStockAssignment,
 } from '../types';
 
-// 空欄（NaN）を未設定として扱う
-const optionalRatio = z.preprocess(
-    (val) =>
-        val === '' ||
-        val === null ||
-        (typeof val === 'number' && Number.isNaN(val))
-            ? undefined
-            : val,
-    z.number().nonnegative('理想比は0以上で入力してください').optional()
-);
-
 export const customAggregationSchema = z
     .object({
         name: z.string().trim().min(1, '集計名を入力してください'),
@@ -24,31 +13,51 @@ export const customAggregationSchema = z
                 key: z.string(),
                 name: z.string(),
                 color: z.string(),
-                targetRatio: optionalRatio,
+                // 空欄は未設定。数値として読めない入力は未設定にせずエラーにする
+                targetRatio: z
+                    .string()
+                    .trim()
+                    .refine(
+                        (value) =>
+                            value === '' ||
+                            (Number.isFinite(Number(value)) &&
+                                Number(value) >= 0),
+                        '理想比は0以上の数値で入力してください'
+                    )
+                    .transform((value) =>
+                        value === '' ? undefined : Number(value)
+                    ),
             })
         ),
-        assignments: z.array(
-            z.object({
-                stockId: z.string(),
-                attributeKey: z.string(),
-            })
-        ),
+        // 銘柄 ID → 属性キー（未割り当ては空文字）
+        assignments: z.record(z.string(), z.string()),
     })
     .superRefine((data, ctx) => {
         const names = data.attributes
             .map((a) => a.name.trim())
             .filter((name) => name !== '');
+        const assignedKeys = new Set(
+            Object.values(data.assignments).filter(Boolean)
+        );
+
+        let message: string | undefined;
         if (names.length === 0) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['attributes', 'root'],
-                message: '少なくとも1つの属性を入力してください',
-            });
+            message = '少なくとも1つの属性を入力してください';
         } else if (new Set(names).size !== names.length) {
+            message = '属性名が重複しています';
+        } else if (
+            data.attributes.some(
+                (a) => assignedKeys.has(a.key) && a.name.trim() === ''
+            )
+        ) {
+            message = '銘柄に割り当てている属性の名前を入力してください';
+        }
+
+        if (message) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['attributes', 'root'],
-                message: '属性名が重複しています',
+                message,
             });
         }
     });
@@ -60,8 +69,14 @@ export type CustomAggregationFormValues = z.output<
     typeof customAggregationSchema
 >;
 
-/** フォームの値をストアに保存する形に変換する */
-export function toCustomAggregation(values: CustomAggregationFormValues): {
+/**
+ * フォームの値をストアに保存する形に変換する
+ * @param stockIds 現在登録されている銘柄 ID（削除された銘柄の割り当ては保存しない）
+ */
+export function toCustomAggregation(
+    values: CustomAggregationFormValues,
+    stockIds: readonly string[]
+): {
     name: string;
     attributes: CustomAggregationAttribute[];
     stockAssignments: CustomAggregationStockAssignment[];
@@ -78,11 +93,11 @@ export function toCustomAggregation(values: CustomAggregationFormValues): {
                 ? { name, color }
                 : { name, color, targetRatio }
         ),
-        stockAssignments: values.assignments.flatMap(
-            ({ stockId, attributeKey }) => {
-                const attributeName = nameByKey.get(attributeKey);
-                return attributeName ? [{ stockId, attributeName }] : [];
-            }
-        ),
+        stockAssignments: stockIds.flatMap((stockId) => {
+            const attributeName = nameByKey.get(
+                values.assignments[stockId] ?? ''
+            );
+            return attributeName ? [{ stockId, attributeName }] : [];
+        }),
     };
 }

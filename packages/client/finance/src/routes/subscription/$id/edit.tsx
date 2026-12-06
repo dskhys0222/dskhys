@@ -50,6 +50,8 @@ function SubscriptionEditPage() {
 
     return (
         <BudgetItemForm
+            // 別の項目の編集画面へ移ったときに前の値が残らないよう作り直す
+            key={id}
             title="編集"
             categories={SUBSCRIPTION_CATEGORIES}
             initialValues={{

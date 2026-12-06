@@ -60,6 +60,32 @@ export const customAggregationFormStyles = {
     inputError: css({
         borderColor: 'red.500',
     }),
+    outdatedNotice: css({
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '0.5rem',
+        padding: '0.75rem 1rem',
+        backgroundColor: 'amber.100',
+        border: '1px solid',
+        borderColor: 'amber.300',
+        borderRadius: 'md',
+        fontSize: 'sm',
+        color: 'amber.800',
+    }),
+    outdatedReloadButton: css({
+        padding: '0.25rem 0.75rem',
+        backgroundColor: 'white',
+        border: '1px solid',
+        borderColor: 'amber.400',
+        borderRadius: 'md',
+        fontSize: 'sm',
+        cursor: 'pointer',
+        _hover: {
+            backgroundColor: 'amber.50',
+        },
+    }),
     attributeNameInput: css({
         flex: 1,
         minWidth: 0,

@@ -324,7 +324,7 @@ const apiUrlSchema = z.object({
         .string()
         .trim()
         .refine(
-            (value) => value === '' || /^https?:\/\/[^\s/]+/.test(value),
+            (value) => value === '' || /^https?:\/\/[^\s/]+/i.test(value),
             'http:// または https:// で始まるURLを入力してください'
         ),
 });
@@ -363,6 +363,9 @@ function ApiUrlSettings() {
                     type="url"
                     className={styles.input}
                     aria-invalid={!!errors.apiUrl}
+                    aria-describedby={
+                        errors.apiUrl ? 'api-url-error' : undefined
+                    }
                     placeholder="https://example.com"
                     autoComplete="off"
                     {...register('apiUrl', {
@@ -377,7 +380,7 @@ function ApiUrlSettings() {
                     })}
                 />
                 {errors.apiUrl && (
-                    <span className={styles.errorText}>
+                    <span id="api-url-error" className={styles.errorText}>
                         {errors.apiUrl.message}
                     </span>
                 )}
@@ -466,6 +469,11 @@ function EncryptionKeySettings() {
                     type="password"
                     className={styles.input}
                     aria-invalid={!!errors.encryptionKey}
+                    aria-describedby={
+                        errors.encryptionKey
+                            ? 'encryption-key-error'
+                            : undefined
+                    }
                     placeholder="0123...abcdef（64文字）"
                     autoComplete="off"
                     spellCheck={false}
@@ -474,7 +482,10 @@ function EncryptionKeySettings() {
                     })}
                 />
                 {errors.encryptionKey && (
-                    <span className={styles.errorText}>
+                    <span
+                        id="encryption-key-error"
+                        className={styles.errorText}
+                    >
                         {errors.encryptionKey.message}
                     </span>
                 )}

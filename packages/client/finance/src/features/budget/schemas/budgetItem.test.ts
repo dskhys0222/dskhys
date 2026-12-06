@@ -36,15 +36,35 @@ describe('budgetItemSchema', () => {
         expect(result.success).toBe(false);
     });
 
-    it.each(['1', '12'])('更新月 %s を受け付ける', (renewalMonth) => {
+    it.each([
+        ['1', '1'],
+        ['12', '12'],
+        ['01', '1'],
+        [' 4 ', '4'],
+        ['', ''],
+    ])('更新月 %j を %j として受け付ける', (renewalMonth, expected) => {
         const result = budgetItemSchema.safeParse({ ...valid, renewalMonth });
+        expect(result.success && result.data.renewalMonth).toBe(expected);
+    });
+
+    it('100文字を超える名称も受け付ける（既存データを編集できるように）', () => {
+        const result = budgetItemSchema.safeParse({
+            ...valid,
+            name: 'あ'.repeat(101),
+        });
         expect(result.success).toBe(true);
     });
 
-    it.each(['0', '13', 'a'])('更新月 %s はエラーにする', (renewalMonth) => {
-        const result = budgetItemSchema.safeParse({ ...valid, renewalMonth });
-        expect(result.success).toBe(false);
-    });
+    it.each(['0', '13', 'a', '1e', '1.5'])(
+        '更新月 %s はエラーにする',
+        (renewalMonth) => {
+            const result = budgetItemSchema.safeParse({
+                ...valid,
+                renewalMonth,
+            });
+            expect(result.success).toBe(false);
+        }
+    );
 });
 
 describe('toBudgetItem', () => {

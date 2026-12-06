@@ -35,6 +35,8 @@ function ExpenseEditPage() {
 
     return (
         <BudgetItemForm
+            // 別の項目の編集画面へ移ったときに前の値が残らないよう作り直す
+            key={id}
             title="支出を編集"
             categories={EXPENSE_CATEGORIES}
             initialValues={{
