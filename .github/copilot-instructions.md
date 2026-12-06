@@ -17,7 +17,7 @@ packages/
 
 - Language: TypeScript
 - Linter/Formatter: Biome (4-space indent, single quotes)
-- Package manager: pnpm 10
+- Package manager: pnpm 12
 
 ### Server (`packages/server/api`)
 
