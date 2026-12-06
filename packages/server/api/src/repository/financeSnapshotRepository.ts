@@ -56,12 +56,3 @@ export const updateFinanceSnapshotIfRevision = (
         [iv, encryptedData, authTag, userId, baseRevision]
     );
 };
-
-/**
- * Finance スナップショットを削除
- */
-export const deleteFinanceSnapshot = (userId: number) => {
-    return runQuery('DELETE FROM finance_snapshots WHERE user_id = ?', [
-        userId,
-    ]);
-};

@@ -130,7 +130,7 @@ export function PortfolioSettings() {
     const handleClearData = () => {
         if (
             confirm(
-                'ポートフォリオのデータをすべて削除しますか？この操作は取り消せません。'
+                'ポートフォリオのデータをすべて削除しますか？サーバーと同期している場合は、サーバーと他のデバイスからも削除されます。この操作は取り消せません。'
             )
         ) {
             useStocksStore.setState({ stocks: [] });
@@ -254,7 +254,7 @@ export function PortfolioSettings() {
                     ポートフォリオデータの削除
                 </h3>
                 <p className={settingsStyles.sectionDescription}>
-                    このデバイスのポートフォリオデータをすべて削除します。この操作は取り消せません。
+                    ポートフォリオデータをすべて削除します。サーバーと同期している場合は、サーバーと他のデバイスからも削除されます。この操作は取り消せません。
                 </p>
 
                 <div className={settingsStyles.buttonGroup}>

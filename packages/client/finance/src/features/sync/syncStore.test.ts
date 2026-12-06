@@ -140,9 +140,11 @@ describe('useFinanceSyncStore', () => {
             lastPullAt: null,
             syncError: null,
             revision: null,
+            revisionApiUrl: null,
             hasConflict: false,
             serverSnapshot: null,
             pushQueued: false,
+            syncQueued: false,
         });
         useSyncTriggerStore.setState({ dataVersion: 0, dirty: false });
 
@@ -256,7 +258,7 @@ describe('useFinanceSyncStore', () => {
 
     it('未送信の変更がなく、サーバーが新しければ取り込む', async () => {
         useStocksStore.setState({ stocks: [stock] });
-        useFinanceSyncStore.setState({ revision: 1 });
+        useFinanceSyncStore.setState({ revision: 1, revisionApiUrl: API });
         const snapshot = emptySnapshot();
         snapshot.portfolio.stocks = [{ ...stock, value: 2000 }];
         await server.setFinance(snapshot, 2);
@@ -269,7 +271,7 @@ describe('useFinanceSyncStore', () => {
 
     it('同じリビジョンで未送信の変更があれば送る', async () => {
         await server.setFinance(emptySnapshot(), 1);
-        useFinanceSyncStore.setState({ revision: 1 });
+        useFinanceSyncStore.setState({ revision: 1, revisionApiUrl: API });
         useStocksStore.getState().addStock({
             source: 'manual',
             name: 'A',
@@ -286,7 +288,7 @@ describe('useFinanceSyncStore', () => {
 
     it('両方で変更されていれば競合にし、ローカルを選ぶとサーバーの版を前提に上書きする', async () => {
         await server.setFinance(emptySnapshot(), 3);
-        useFinanceSyncStore.setState({ revision: 2 });
+        useFinanceSyncStore.setState({ revision: 2, revisionApiUrl: API });
         useStocksStore.setState({ stocks: [stock] });
         useSyncTriggerStore.getState().markChanged();
 
@@ -305,7 +307,7 @@ describe('useFinanceSyncStore', () => {
         const snapshot = emptySnapshot();
         snapshot.portfolio.stocks = [{ ...stock, name: 'サーバー' }];
         await server.setFinance(snapshot, 5);
-        useFinanceSyncStore.setState({ revision: 4 });
+        useFinanceSyncStore.setState({ revision: 4, revisionApiUrl: API });
         useStocksStore.setState({ stocks: [stock] });
         useSyncTriggerStore.getState().markChanged();
 
@@ -399,5 +401,100 @@ describe('useFinanceSyncStore', () => {
         expect(useFinanceSyncStore.getState().syncError).toBe(
             '認証されていません'
         );
+    });
+
+    it('旧形式の読み出しが失敗したら移行を中止し、新形式を作らない', async () => {
+        const base = server.fetchMock.getMockImplementation();
+        server.fetchMock.mockImplementation(async (url, init) =>
+            url.endsWith('/api/budget/snapshot')
+                ? new Response('{}', { status: 500 })
+                : (base?.(url, init) ?? new Response('{}', { status: 404 }))
+        );
+        useStocksStore.setState({ stocks: [stock] });
+
+        await useFinanceSyncStore.getState().sync();
+
+        expect(server.state.puts).toHaveLength(0);
+        expect(server.state.finance).toBeNull();
+        expect(useFinanceSyncStore.getState().syncError).toContain('旧形式');
+    });
+
+    it('全件削除した未送信の変更があれば、サーバーが新しくても上書きせず競合にする', async () => {
+        const snapshot = emptySnapshot();
+        snapshot.portfolio.stocks = [stock];
+        await server.setFinance(snapshot, 3);
+        useFinanceSyncStore.setState({ revision: 2, revisionApiUrl: API });
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().sync();
+
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+        expect(useStocksStore.getState().stocks).toEqual([]);
+    });
+
+    it('まだ同期していなければ、送信の前に旧形式からの移行を行う', async () => {
+        server.state.legacyBudget = await encryptData(
+            JSON.stringify({
+                version: 1,
+                budgetItems: [{ id: 'b1', name: '食費' }],
+                budgetAmounts: { 食費: 800 },
+            }),
+            KEY
+        );
+        useStocksStore.setState({ stocks: [stock] });
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().push();
+
+        const sent = server.state.puts[0]?.snapshot as
+            | FinanceSnapshot
+            | undefined;
+        expect(sent?.budget.amounts).toEqual({ 食費: 800 });
+        expect(sent?.portfolio.stocks).toEqual([stock]);
+    });
+
+    it('API URL を変えたら、以前のリビジョンでは送信しない', async () => {
+        const snapshot = emptySnapshot();
+        snapshot.portfolio.stocks = [{ ...stock, name: '別サーバー' }];
+        await server.setFinance(snapshot, 1);
+        useFinanceSyncStore.setState({
+            revision: 1,
+            revisionApiUrl: 'https://old.example.com',
+        });
+        useStocksStore.setState({ stocks: [stock] });
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().push();
+
+        expect(server.state.puts).toHaveLength(0);
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+    });
+
+    it('同期中に要求された同期は、終わってからもう一度実行する', async () => {
+        await server.setFinance(emptySnapshot(), 1);
+
+        const first = useFinanceSyncStore.getState().sync();
+        await useFinanceSyncStore.getState().sync();
+        await first;
+
+        const gets = server.fetchMock.mock.calls.filter(
+            ([url, init]) =>
+                url.endsWith('/api/finance/snapshot') &&
+                (init?.method ?? 'GET') === 'GET'
+        );
+        expect(gets).toHaveLength(2);
+        expect(useFinanceSyncStore.getState().syncQueued).toBe(false);
+    });
+
+    it('"__proto__" という名前の予算項目も残高を同期できる', async () => {
+        useBudgetStore.setState({ items: [{ id: 'p', name: '__proto__' }] });
+        localStorage.setItem('__proto__', '700');
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().push();
+        localStorage.setItem('__proto__', '0');
+        await useFinanceSyncStore.getState().restoreFromServer();
+
+        expect(localStorage.getItem('__proto__')).toBe('700');
     });
 });

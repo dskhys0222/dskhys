@@ -107,8 +107,8 @@ export function isHistoryEntry(value: unknown): value is HistoryEntry {
  */
 export function collectSnapshot(): FinanceSnapshot {
     const items = useBudgetStore.getState().items;
-    const amounts: Record<string, number> = {};
-    const histories: Record<string, HistoryEntry[]> = {};
+    const amounts = createDictionary<number>();
+    const histories = createDictionary<HistoryEntry[]>();
     for (const { name } of items) {
         amounts[name] = readAmount(name);
         histories[name] = readHistory(name);
@@ -156,11 +156,11 @@ export function applySnapshot(snapshot: FinanceSnapshot): void {
     for (const name of nextNames) {
         localStorage.setItem(
             amountStorageKey(name),
-            String(budget.amounts[name] ?? 0)
+            String(getOwn(budget.amounts, name) ?? 0)
         );
         localStorage.setItem(
             historyStorageKey(name),
-            JSON.stringify(budget.histories[name] ?? [])
+            JSON.stringify(getOwn(budget.histories, name) ?? [])
         );
     }
 
@@ -187,12 +187,24 @@ export function applySnapshot(snapshot: FinanceSnapshot): void {
 const asArray = <T>(value: T[] | undefined | null): T[] =>
     Array.isArray(value) ? value : [];
 
+/**
+ * 予算項目名をキーにする辞書。"__proto__" などの名前も普通のキーとして扱えるよう、プロトタイプを持たせない
+ */
+const createDictionary = <T>(): Record<string, T> =>
+    Object.create(null) as Record<string, T>;
+
+const getOwn = <T>(
+    dictionary: Record<string, T>,
+    key: string
+): T | undefined =>
+    Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
+
 export function normalizeBudget(budget: Partial<BudgetData> | undefined) {
-    const histories: Record<string, HistoryEntry[]> = {};
+    const histories = createDictionary<HistoryEntry[]>();
     for (const [name, entries] of Object.entries(budget?.histories ?? {})) {
         histories[name] = asArray(entries).filter(isHistoryEntry);
     }
-    const amounts: Record<string, number> = {};
+    const amounts = createDictionary<number>();
     for (const [name, amount] of Object.entries(budget?.amounts ?? {})) {
         amounts[name] = Number.isSafeInteger(amount) ? amount : 0;
     }

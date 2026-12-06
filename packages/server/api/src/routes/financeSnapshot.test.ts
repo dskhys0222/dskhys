@@ -109,15 +109,23 @@ describe('Finance Snapshot Routes', () => {
         expect(response.body.revision).toBe(1);
     });
 
-    it('サーバーで削除済みなら baseRevision 付きでも作り直す', async () => {
+    it('サーバーにないのに baseRevision 付きで保存しようとすると 409', async () => {
+        const response = await put({ ...payload, baseRevision: 3 });
+        expect(response.status).toBe(409);
+        expect(response.body.revision).toBeUndefined();
+
+        const get = await request(app)
+            .get('/api/finance/snapshot')
+            .set('Cookie', testCookie);
+        expect(get.status).toBe(404);
+    });
+
+    it('スナップショットを削除する API はない', async () => {
         await put(payload);
-        await request(app)
+        const response = await request(app)
             .delete('/api/finance/snapshot')
             .set('Cookie', testCookie);
-
-        const response = await put({ ...payload, baseRevision: 3 });
-        expect(response.status).toBe(201);
-        expect(response.body.revision).toBe(1);
+        expect(response.status).toBe(404);
     });
 
     it('必須フィールドが欠けている場合は400を返す', async () => {

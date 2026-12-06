@@ -3,7 +3,6 @@ import { Router } from 'express';
 import { err, ok, okAsync } from 'neverthrow';
 import { authenticate } from '../middleware/authenticate.js';
 import {
-    deleteFinanceSnapshot,
     getFinanceSnapshot,
     insertFinanceSnapshotIfAbsent,
     updateFinanceSnapshotIfRevision,
@@ -64,7 +63,10 @@ financeRoutes.get(
  *
  * baseRevision がサーバーの revision と一致するときだけ保存する（楽観的ロック）。
  * baseRevision が null / 省略のときは、スナップショットがまだない場合だけ作成する。
- * 条件に合わなければ 409 とサーバーの最新スナップショットを返す。
+ * 条件に合わなければ 409 とサーバーの最新スナップショット（なければなし）を返す。
+ *
+ * revision が同じ値で別のデータを指さないよう、スナップショットを削除する API は用意しない
+ * （ユーザー削除時は外部キーでまとめて消える）。
  */
 financeRoutes.put(
     '/snapshot',
@@ -115,34 +117,9 @@ financeRoutes.put(
                             })
                         );
                     }
-                    return getFinanceSnapshot(userId).andThen((current) => {
-                        if (current) {
-                            return okAsync(respondConflict(res, current));
-                        }
-                        // サーバー側で削除されていた場合は作り直す
-                        return create().andThen((retry) =>
-                            retry.changes > 0 ? okAsync(created()) : conflict()
-                        );
-                    });
+                    return conflict();
                 });
             }
         );
-    })
-);
-
-/**
- * DELETE /api/finance/snapshot - Finance スナップショットを削除
- * 認証必須
- */
-financeRoutes.delete(
-    '/snapshot',
-    authenticate,
-    asyncHandler((req, res) => {
-        const userId = req.user?.userId;
-        if (!userId) {
-            return err(new UnauthorizedError('User not authenticated'));
-        }
-
-        return deleteFinanceSnapshot(userId).map(() => res.status(204).send());
     })
 );

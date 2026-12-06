@@ -49,10 +49,14 @@ interface FinanceSyncState {
     syncError: string | null;
     /** このデバイスが最後に取得・保存したサーバーのリビジョン */
     revision: number | null;
+    /** revision を取得・保存したときの API URL（URL を変えたらリビジョンは使わない） */
+    revisionApiUrl: string | null;
     hasConflict: boolean;
     serverSnapshot: ServerSnapshot | null;
     /** 同期中に要求された push（終わったらもう一度送る） */
     pushQueued: boolean;
+    /** 同期中に要求された sync（終わったらもう一度同期する） */
+    syncQueued: boolean;
 
     /** サーバーと同期する（新しければ取り込み、未送信の変更があれば送る） */
     sync: () => Promise<void>;
@@ -133,20 +137,31 @@ const fetchServerSnapshot = async (
     return snapshot;
 };
 
-/** 旧形式（家計簿・ポートフォリオ別々）のスナップショットを取得する。なければ null */
+/**
+ * 旧形式（家計簿・ポートフォリオ別々）のスナップショットを取得する。
+ * null を返すのはサーバーにないと確認できた（404）ときだけ。読めなかったときは移行を止めるため例外にする。
+ */
 const fetchLegacySnapshot = async <T>(
     ctx: Context,
     path: string
 ): Promise<T | null> => {
+    const response = await request(ctx, path);
+    if (response.status === 404) return null;
+    if (!response.ok) {
+        throw new SyncError(
+            `旧形式のデータを取得できませんでした（サーバーエラー: ${response.status}）`
+        );
+    }
+    const body = (await response.json().catch(() => null)) as unknown;
+    if (!isEncryptedPayload(body)) {
+        throw new SyncError('旧形式のデータ形式が正しくありません');
+    }
     try {
-        const response = await request(ctx, path);
-        if (!response.ok) return null;
-        const body = (await response.json()) as unknown;
-        if (!isEncryptedPayload(body)) return null;
         return await decryptJson<T>(body, ctx.encryptionKey);
-    } catch (e) {
-        if (e instanceof SyncError) throw e;
-        return null;
+    } catch {
+        throw new SyncError(
+            '旧形式のデータを復号できませんでした。暗号化キーが他のデバイスと同じか確認してください。'
+        );
     }
 };
 
@@ -166,16 +181,31 @@ const toMessage = (e: unknown, fallback: string) =>
           ? e.message
           : fallback;
 
+/** リビジョンを、それを取得・保存した API URL と一緒に記録する */
+const revisionState = (revision: number | null, apiUrl: string) => ({
+    revision,
+    revisionApiUrl: revision === null ? null : apiUrl,
+});
+
 export const useFinanceSyncStore = create<FinanceSyncState>()(
     persist(
         (set, get) => {
+            /** この API URL に対して有効なリビジョン（別のサーバーのものなら null） */
+            const currentRevision = (ctx: Context) => {
+                const { revision, revisionApiUrl } = get();
+                return revisionApiUrl === ctx.apiUrl ? revision : null;
+            };
+
             /** サーバーのデータを取り込む */
-            const adopt = ({ snapshot, revision }: ServerSnapshot) => {
+            const adopt = (
+                ctx: Context,
+                { snapshot, revision }: ServerSnapshot
+            ) => {
                 applySnapshot(snapshot);
                 useSyncTriggerStore.getState().markClean();
                 const now = new Date().toISOString();
                 set({
-                    revision,
+                    ...revisionState(revision, ctx.apiUrl),
                     hasConflict: false,
                     serverSnapshot: null,
                     lastSyncedAt: now,
@@ -217,7 +247,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 const body = (await response.json()) as { revision?: number };
                 useSyncTriggerStore.getState().markSynced(version);
                 set({
-                    revision: body.revision ?? null,
+                    ...revisionState(body.revision ?? null, ctx.apiUrl),
                     hasConflict: false,
                     serverSnapshot: null,
                     lastSyncedAt: new Date().toISOString(),
@@ -262,10 +292,53 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 } finally {
                     set({ isSyncing: false });
                 }
-                if (get().pushQueued) {
+                // sync は未送信の変更も送るので、両方待っていれば sync だけでよい
+                if (get().syncQueued) {
+                    set({ syncQueued: false, pushQueued: false });
+                    await get().sync();
+                } else if (get().pushQueued) {
                     set({ pushQueued: false });
                     await get().push();
                 }
+            };
+
+            /** サーバーと突き合わせる（取り込み・送信・移行・競合の判定） */
+            const reconcile = async (ctx: Context) => {
+                if (get().hasConflict) return;
+                const server = await fetchServerSnapshot(ctx);
+                const { dirty } = useSyncTriggerStore.getState();
+
+                if (!server) {
+                    await migrateAndUpload(ctx);
+                    return;
+                }
+
+                const revision = currentRevision(ctx);
+                if (server.revision === revision) {
+                    if (dirty) await upload(ctx, revision);
+                    return;
+                }
+
+                const local = collectSnapshot();
+                if (isSameContent(local, server.snapshot)) {
+                    useSyncTriggerStore.getState().markClean();
+                    set({
+                        ...revisionState(server.revision, ctx.apiUrl),
+                        lastSyncedAt: new Date().toISOString(),
+                    });
+                    return;
+                }
+
+                // 未送信の変更がなければサーバーを取り込む。
+                // 一度も同期したことがないデバイスのデータは未送信の変更として扱う。
+                // 空でも未送信の変更（削除）があれば勝手に上書きしない。
+                const hasLocalChanges =
+                    dirty || (revision === null && !isSnapshotEmpty(local));
+                if (!hasLocalChanges) {
+                    adopt(ctx, server);
+                    return;
+                }
+                enterConflict(server);
             };
 
             return {
@@ -276,46 +349,17 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 revision: null,
                 hasConflict: false,
                 serverSnapshot: null,
+                revisionApiUrl: null,
                 pushQueued: false,
+                syncQueued: false,
 
-                sync: () =>
-                    run(async (ctx) => {
-                        if (get().hasConflict) return;
-                        const server = await fetchServerSnapshot(ctx);
-                        const { dirty } = useSyncTriggerStore.getState();
-
-                        if (!server) {
-                            await migrateAndUpload(ctx);
-                            return;
-                        }
-
-                        const { revision } = get();
-                        if (server.revision === revision) {
-                            if (dirty) await upload(ctx, revision);
-                            return;
-                        }
-
-                        const local = collectSnapshot();
-                        if (isSameContent(local, server.snapshot)) {
-                            useSyncTriggerStore.getState().markClean();
-                            set({
-                                revision: server.revision,
-                                lastSyncedAt: new Date().toISOString(),
-                            });
-                            return;
-                        }
-
-                        // 未送信の変更がない（またはローカルが空）ならサーバーを取り込む。
-                        // 一度も同期したことがないデバイスのデータは未送信の変更として扱う。
-                        const hasLocalChanges =
-                            dirty ||
-                            (revision === null && !isSnapshotEmpty(local));
-                        if (!hasLocalChanges || isSnapshotEmpty(local)) {
-                            adopt(server);
-                            return;
-                        }
-                        enterConflict(server);
-                    }, '同期に失敗しました'),
+                sync: async () => {
+                    if (get().isSyncing) {
+                        set({ syncQueued: true });
+                        return;
+                    }
+                    await run(reconcile, '同期に失敗しました');
+                },
 
                 push: async () => {
                     if (get().isSyncing) {
@@ -324,7 +368,13 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     }
                     await run(async (ctx) => {
                         if (get().hasConflict) return;
-                        await upload(ctx, get().revision);
+                        const revision = currentRevision(ctx);
+                        // まだこのサーバーと同期したことがなければ、移行や取り込みの判定を先にする
+                        if (revision === null) {
+                            await reconcile(ctx);
+                            return;
+                        }
+                        await upload(ctx, revision);
                     }, 'アップロードに失敗しました');
                 },
 
@@ -336,14 +386,17 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                                 'サーバーにデータが見つかりません'
                             );
                         }
-                        adopt(server);
+                        adopt(ctx, server);
                     }, '復元に失敗しました'),
 
                 resolveConflict: async (strategy) => {
                     const { serverSnapshot } = get();
                     if (strategy === 'server') {
                         if (serverSnapshot) {
-                            adopt(serverSnapshot);
+                            await run(
+                                async (ctx) => adopt(ctx, serverSnapshot),
+                                '取り込みに失敗しました'
+                            );
                         } else {
                             set({ hasConflict: false });
                             await get().restoreFromServer();
@@ -366,6 +419,7 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
             partialize: (state) => ({
                 lastSyncedAt: state.lastSyncedAt,
                 revision: state.revision,
+                revisionApiUrl: state.revisionApiUrl,
             }),
         }
     )

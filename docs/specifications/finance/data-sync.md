@@ -26,8 +26,8 @@
 - `PUT`: `{ iv, data, tag, baseRevision }`
     - `baseRevision` がサーバーの `revision` と一致すれば保存し、`revision` を 1 増やして返す
     - `baseRevision` が `null` のときは、スナップショットがまだない場合だけ作成する（`revision = 1`）
-    - 条件に合わなければ 409 と、サーバーの最新スナップショット（`iv, data, tag, revision`）を返す
-- `DELETE`: 削除
+    - 条件に合わなければ 409 と、サーバーの最新スナップショット（`iv, data, tag, revision`。なければ含めない）を返す
+- 削除 API はない。削除後に作り直すと同じ `revision` が別のデータを指してしまうため（ユーザー削除時は外部キーでまとめて消える）
 
 `data` はクライアントで AES-256-GCM 暗号化した次の JSON。
 
@@ -54,4 +54,5 @@
 
 以前は家計簿（`/api/budget/snapshot`）とポートフォリオ（`/api/portfolio/snapshot`）を別々に同期していた。
 `/api/finance/snapshot` がまだないときは旧形式を読み、この端末で空の区分だけ旧データで埋めてから新形式で保存する。
+旧形式の読み出しが 404 以外で失敗したとき（サーバーエラー・復号失敗など）は移行を中止し、新形式も作らない。
 旧エンドポイントは移行の読み出し用に残している。
