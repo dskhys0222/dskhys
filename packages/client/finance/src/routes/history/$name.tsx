@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
 
-import { useBudgetSyncStore } from '@/features/budget/store/budgetSyncStore';
+import { useFinanceSyncStore } from '@/features/sync/syncStore';
 import { styles } from './styles';
 
 export const Route = createFileRoute('/history/$name')({
@@ -20,7 +20,7 @@ function HistoryPage() {
     const navigate = useNavigate();
     const { name } = Route.useParams();
 
-    const lastPullAt = useBudgetSyncStore((s) => s.lastPullAt);
+    const lastPullAt = useFinanceSyncStore((s) => s.lastPullAt);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: lastPullAt is an intentional re-read trigger after server pull
     const entries = useMemo(

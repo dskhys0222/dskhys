@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { useAutoSyncTriggerStore } from './autoSyncTriggerStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 
 export interface ExpenseItem {
     id: string;
@@ -34,7 +34,7 @@ export const useExpenseStore = create<ExpenseStore>()(
                         },
                     ],
                 }));
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
             },
             updateItem: (id: string, item: Partial<ExpenseItem>) => {
                 set((state: ExpenseStore) => ({
@@ -42,13 +42,13 @@ export const useExpenseStore = create<ExpenseStore>()(
                         i.id === id ? { ...i, ...item } : i
                     ),
                 }));
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
             },
             removeItem: (id: string) => {
                 set((state: ExpenseStore) => ({
                     items: state.items.filter((i) => i.id !== id),
                 }));
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
             },
             getTotalMonthly: () => {
                 return get().items.reduce(

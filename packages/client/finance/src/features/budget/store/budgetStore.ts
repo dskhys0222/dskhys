@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { useAutoSyncTriggerStore } from './autoSyncTriggerStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 
 export interface BudgetItem {
     id: string;
@@ -27,7 +27,7 @@ export const useBudgetStore = create<BudgetStore>()(
                         },
                     ],
                 }));
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
             },
             removeItem: (id: string) => {
                 set((state: BudgetStore) => ({
@@ -35,7 +35,7 @@ export const useBudgetStore = create<BudgetStore>()(
                         (item: BudgetItem) => item.id !== id
                     ),
                 }));
-                useAutoSyncTriggerStore.getState().markChanged();
+                useSyncTriggerStore.getState().markChanged();
             },
         }),
         {

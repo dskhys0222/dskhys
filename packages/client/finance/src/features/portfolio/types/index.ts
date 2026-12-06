@@ -103,13 +103,3 @@ export interface StockMapping {
     createdAt: string;
     updatedAt: string;
 }
-
-/** バックエンド同期用スナップショット */
-export interface PortfolioSnapshot {
-    version: '1.0';
-    stocks: Stock[];
-    customAggregations: CustomAggregation[];
-    settings: AppSettings;
-    mfMappings: StockMapping[];
-    exportedAt: string;
-}

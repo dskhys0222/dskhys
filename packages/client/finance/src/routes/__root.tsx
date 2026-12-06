@@ -1,37 +1,21 @@
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Header } from '@/components/Header';
-import { useAutoSync as useBudgetAutoSync } from '@/features/budget/hooks/useAutoSync';
-import { useAutoSync as usePortfolioAutoSync } from '@/features/portfolio/hooks/useAutoSync';
-import { usePortfolioSyncStore } from '@/features/portfolio/stores/usePortfolioSyncStore';
+import { useAutoSync } from '@/features/sync/useAutoSync';
 import { useAuthStore } from '@/shared/authStore';
-import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 import { styles } from './styles';
 
 function RootComponent() {
-    useBudgetAutoSync();
-    usePortfolioAutoSync();
+    useAutoSync();
     const apiUrl = useAuthStore((s) => s.apiUrl);
-    const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const refreshSession = useAuthStore((s) => s.refreshSession);
-    const hasEncryptionKey = useHasEncryptionKey();
-    const pullPortfolio = usePortfolioSyncStore((s) => s.pull);
-    const hasPulledPortfolioRef = useRef(false);
 
     // ログインリンクから戻ってきたときなどに、サーバーのセッション状態に合わせる
     useEffect(() => {
         if (apiUrl) refreshSession();
     }, [apiUrl, refreshSession]);
-
-    // 起動時に一度だけ、サーバーのポートフォリオを取り込む
-    useEffect(() => {
-        if (hasPulledPortfolioRef.current) return;
-        if (!isAuthenticated || !hasEncryptionKey) return;
-        hasPulledPortfolioRef.current = true;
-        pullPortfolio();
-    }, [isAuthenticated, hasEncryptionKey, pullPortfolio]);
 
     return (
         <div className={styles.app}>

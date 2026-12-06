@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useBudgetSyncStore } from '@/features/budget/store/budgetSyncStore';
+import { useFinanceSyncStore } from '@/features/sync/syncStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { getAuthClient, useAuthStore } from '@/shared/authStore';
 import { generateEncryptionKey, isValidEncryptionKey } from '@/shared/crypto';
 import {
@@ -83,6 +84,35 @@ const styles = {
         backgroundColor: 'red.600',
         color: 'white',
         _hover: { backgroundColor: 'red.700' },
+    }),
+    secondaryButton: css({
+        paddingInline: '4',
+        paddingBlock: '2',
+        borderRadius: 'md',
+        fontSize: 'sm',
+        fontWeight: 'medium',
+        cursor: 'pointer',
+        transition: 'background 0.2s',
+        backgroundColor: 'gray.100',
+        color: 'gray.800',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'gray.300',
+        _hover: { backgroundColor: 'gray.200' },
+        _disabled: { opacity: 0.5, cursor: 'not-allowed' },
+    }),
+    conflictBox: css({
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '3',
+        padding: '3',
+        backgroundColor: 'yellow.50',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'yellow.300',
+        borderRadius: 'md',
+        fontSize: 'sm',
+        color: 'yellow.900',
     }),
     row: css({
         display: 'flex',
@@ -171,100 +201,128 @@ export function AccountSettings() {
 }
 
 /**
- * 家計簿データのサーバー同期
+ * 家計簿・ポートフォリオの全データのサーバー同期
  */
-export function BudgetSyncSettings() {
+export function FinanceSyncSettings() {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
     const hasEncryptionKey = useHasEncryptionKey();
-    const isSyncing = useBudgetSyncStore((s) => s.isSyncing);
-    const lastSyncedAt = useBudgetSyncStore((s) => s.lastSyncedAt);
-    const syncError = useBudgetSyncStore((s) => s.syncError);
-    const push = useBudgetSyncStore((s) => s.push);
-    const pull = useBudgetSyncStore((s) => s.pull);
-    const clearError = useBudgetSyncStore((s) => s.clearError);
+    const dirty = useSyncTriggerStore((s) => s.dirty);
+    const isSyncing = useFinanceSyncStore((s) => s.isSyncing);
+    const lastSyncedAt = useFinanceSyncStore((s) => s.lastSyncedAt);
+    const syncError = useFinanceSyncStore((s) => s.syncError);
+    const hasConflict = useFinanceSyncStore((s) => s.hasConflict);
+    const serverSnapshot = useFinanceSyncStore((s) => s.serverSnapshot);
+    const sync = useFinanceSyncStore((s) => s.sync);
+    const restoreFromServer = useFinanceSyncStore((s) => s.restoreFromServer);
+    const resolveConflict = useFinanceSyncStore((s) => s.resolveConflict);
+    const clearError = useFinanceSyncStore((s) => s.clearError);
 
+    const canSync = !isSyncing && isAuthenticated && hasEncryptionKey;
     const formattedLastSync = lastSyncedAt
         ? new Date(lastSyncedAt).toLocaleString('ja-JP')
         : null;
+    const serverExportedAt = serverSnapshot
+        ? new Date(serverSnapshot.snapshot.exportedAt).toLocaleString('ja-JP')
+        : null;
+
+    const status = isSyncing
+        ? '同期中...'
+        : !isAuthenticated || !hasEncryptionKey
+          ? 'ログインと暗号化キーの設定が必要です'
+          : hasConflict
+            ? '競合しています'
+            : dirty
+              ? '未送信の変更があります'
+              : formattedLastSync
+                ? '同期済み'
+                : '未同期';
+
+    const onRestore = () => {
+        if (
+            confirm(
+                'このデバイスの家計簿・ポートフォリオのデータを、サーバーのデータで上書きします。よろしいですか？'
+            )
+        ) {
+            restoreFromServer();
+        }
+    };
 
     return (
-        <div
-            className={css({
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6',
-            })}
-        >
-            {/* 同期操作 */}
-            <div className={styles.section}>
-                <div className={styles.sectionTitle}>家計簿の同期</div>
+        <div className={styles.section}>
+            <div className={styles.sectionTitle}>データ同期</div>
+            <span className={styles.infoText}>
+                家計簿（予算・残高・履歴・収支・サブスク）とポートフォリオ（銘柄・カスタム集計・設定・マネーフォワード連携のマッピング）のすべてを、暗号化してサーバーと同期します。変更は自動で送信され、起動時や画面に戻ったときにサーバーの変更を取り込みます。
+            </span>
 
-                {syncError && (
-                    <div className={styles.errorBanner}>
-                        <span>{syncError}</span>
-                        <button
-                            type="button"
-                            onClick={clearError}
-                            className={css({
-                                fontSize: 'xs',
-                                color: 'red.700',
-                                fontWeight: 'medium',
-                                cursor: 'pointer',
-                                flexShrink: 0,
-                            })}
-                        >
-                            閉じる
-                        </button>
-                    </div>
-                )}
-
-                {formattedLastSync && (
-                    <div className={styles.infoText}>
-                        最終同期: {formattedLastSync}
-                    </div>
-                )}
-
-                <div className={styles.buttonRow}>
+            {syncError && (
+                <div className={styles.errorBanner}>
+                    <span>{syncError}</span>
                     <button
                         type="button"
-                        className={styles.button}
-                        disabled={
-                            isSyncing || !isAuthenticated || !hasEncryptionKey
-                        }
-                        onClick={() => push()}
-                    >
-                        {isSyncing ? '同期中...' : '今すぐ同期（アップロード）'}
-                    </button>
-                    <button
-                        type="button"
+                        onClick={clearError}
                         className={css({
-                            paddingInline: '4',
-                            paddingBlock: '2',
-                            borderRadius: 'md',
-                            fontSize: 'sm',
+                            fontSize: 'xs',
+                            color: 'red.700',
                             fontWeight: 'medium',
                             cursor: 'pointer',
-                            transition: 'background 0.2s',
-                            backgroundColor: 'gray.100',
-                            color: 'gray.800',
-                            borderWidth: '1px',
-                            borderStyle: 'solid',
-                            borderColor: 'gray.300',
-                            _hover: { backgroundColor: 'gray.200' },
-                            _disabled: {
-                                opacity: 0.5,
-                                cursor: 'not-allowed',
-                            },
+                            flexShrink: 0,
                         })}
-                        disabled={
-                            isSyncing || !isAuthenticated || !hasEncryptionKey
-                        }
-                        onClick={() => pull()}
                     >
-                        {isSyncing ? '同期中...' : 'サーバーから復元'}
+                        閉じる
                     </button>
                 </div>
+            )}
+
+            <div className={styles.infoText}>
+                状態: {status}
+                {formattedLastSync && <> ／ 最終同期: {formattedLastSync}</>}
+            </div>
+
+            {hasConflict && (
+                <div className={styles.conflictBox}>
+                    <span>
+                        このデバイスとサーバーの両方でデータが変更されています。どちらを残すか選んでください（選ばなかった方の変更は失われます）。
+                        {serverExportedAt &&
+                            `サーバーのデータは ${serverExportedAt} に保存されたものです。`}
+                    </span>
+                    <div className={styles.buttonRow}>
+                        <button
+                            type="button"
+                            className={styles.button}
+                            disabled={isSyncing}
+                            onClick={() => resolveConflict('local')}
+                        >
+                            このデバイスのデータを残す
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            disabled={isSyncing}
+                            onClick={() => resolveConflict('server')}
+                        >
+                            サーバーのデータを残す
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className={styles.buttonRow}>
+                <button
+                    type="button"
+                    className={styles.button}
+                    disabled={!canSync || hasConflict}
+                    onClick={() => sync()}
+                >
+                    {isSyncing ? '同期中...' : '今すぐ同期'}
+                </button>
+                <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={!canSync}
+                    onClick={onRestore}
+                >
+                    サーバーから復元
+                </button>
             </div>
         </div>
     );
@@ -331,7 +389,7 @@ function EncryptionKeySettings() {
                     </span>
                 )}
                 <span className={styles.infoText}>
-                    家計簿・ポートフォリオのサーバー同期と mf-scraper
+                    家計簿・ポートフォリオのデータ同期と mf-scraper
                     のデータは、すべてこのキーでE2E暗号化されます。すべてのデバイスと
                     mf-scraper
                     の設定ファイル（encryptionKey）に同じキーを設定してください。

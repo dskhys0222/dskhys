@@ -2,8 +2,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useAutoSyncTriggerStore } from '@/features/budget/store/autoSyncTriggerStore';
-import { useBudgetSyncStore } from '@/features/budget/store/budgetSyncStore';
+import { useFinanceSyncStore } from '@/features/sync/syncStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { styles } from './styles';
 
 export interface BudgetItemProps {
@@ -23,8 +23,8 @@ export function BudgetItem({ name }: BudgetItemProps) {
     const storageKey = name;
     const historyStorageKey = `budget:history:${name}`;
 
-    const lastPullAt = useBudgetSyncStore((s) => s.lastPullAt);
-    const markChanged = useAutoSyncTriggerStore((s) => s.markChanged);
+    const lastPullAt = useFinanceSyncStore((s) => s.lastPullAt);
+    const markChanged = useSyncTriggerStore((s) => s.markChanged);
 
     const deltaAmount = useMemo(() => {
         if (!/^\d+$/.test(deltaAmountInput)) return null;
@@ -80,6 +80,8 @@ export function BudgetItem({ name }: BudgetItemProps) {
 
     useEffect(() => {
         if (!hasHydratedFromStorage) return;
+        // 読み込み直後やサーバーから取り込んだ直後など、値が変わっていなければ同期しない
+        if (readAmountFromLocalStorage(storageKey) === amount) return;
         writeAmountToLocalStorage(storageKey, amount);
         markChanged();
     }, [amount, hasHydratedFromStorage, markChanged, storageKey]);

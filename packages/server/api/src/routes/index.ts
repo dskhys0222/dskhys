@@ -1,6 +1,7 @@
 import type { Router as ExpressRouter } from 'express';
 import { Router } from 'express';
 import { budgetRoutes } from './budget.js';
+import { financeRoutes } from './finance.js';
 import { itemRoutes } from './item.js';
 import { portfolioRoutes } from './portfolio.js';
 import { userRoutes } from './users.js';
@@ -25,8 +26,11 @@ router.use('/item', itemRoutes);
 // ポートフォリオルート
 router.use('/portfolio', portfolioRoutes);
 
-// バジェットルート
+// バジェットルート（旧形式。Finance スナップショットへの移行時の読み出し用）
 router.use('/budget', budgetRoutes);
+
+// Finance ルート（家計簿・ポートフォリオの全データ同期）
+router.use('/finance', financeRoutes);
 
 // TODO: 他のルートを追加
 // router.use('/posts', postRoutes)
