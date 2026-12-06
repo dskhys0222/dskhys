@@ -107,17 +107,7 @@ export const PortfolioSnapshotSchema = z.object({
     user_id: z.number().int().positive(),
 });
 
-export const UpsertPortfolioSnapshotSchema = z.object({
-    clientUpdatedAt: z.string().optional(),
-    data: z.string().min(1),
-    iv: z.string().min(1),
-    tag: z.string().min(1),
-});
-
 export type PortfolioSnapshot = z.infer<typeof PortfolioSnapshotSchema>;
-export type UpsertPortfolioSnapshot = z.infer<
-    typeof UpsertPortfolioSnapshotSchema
->;
 
 // バジェットスナップショット関連のスキーマ
 export const BudgetSnapshotSchema = z.object({
@@ -130,14 +120,7 @@ export const BudgetSnapshotSchema = z.object({
     user_id: z.number().int().positive(),
 });
 
-export const UpsertBudgetSnapshotSchema = z.object({
-    data: z.string().min(1),
-    iv: z.string().min(1),
-    tag: z.string().min(1),
-});
-
 export type BudgetSnapshot = z.infer<typeof BudgetSnapshotSchema>;
-export type UpsertBudgetSnapshot = z.infer<typeof UpsertBudgetSnapshotSchema>;
 
 // Finance スナップショット（家計簿・ポートフォリオの全データ）関連のスキーマ
 export const FinanceSnapshotSchema = z.object({
