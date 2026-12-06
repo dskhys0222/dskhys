@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import babel from '@rolldown/plugin-babel';
 import { devtools } from '@tanstack/devtools-vite';
@@ -7,8 +8,29 @@ import viteReact, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** ビルド対象のコミット ID（短縮形）。取得できなければ 'unknown' */
+function resolveCommit(): string {
+    const fromEnv = process.env.GITHUB_SHA;
+    if (fromEnv) return fromEnv.slice(0, 7);
+    try {
+        return execSync('git rev-parse --short=7 HEAD', {
+            stdio: ['ignore', 'pipe', 'ignore'],
+        })
+            .toString()
+            .trim();
+    } catch {
+        return 'unknown';
+    }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
+    define: {
+        'import.meta.env.VITE_APP_COMMIT': JSON.stringify(resolveCommit()),
+        'import.meta.env.VITE_APP_BUILT_AT': JSON.stringify(
+            new Date().toISOString()
+        ),
+    },
     plugins: [
         devtools(),
         tanstackRouter({
