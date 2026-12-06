@@ -1,3 +1,4 @@
+import { amountStorageKey, historyStorageKey } from '@/features/budget/storage';
 import {
     type BudgetItem,
     useBudgetStore,
@@ -51,9 +52,6 @@ const getOwn = <T>(
     key: string
 ): T | undefined =>
     Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
-
-export const amountStorageKey = (name: string) => name;
-export const historyStorageKey = (name: string) => `budget:history:${name}`;
 
 const readAmount = (name: string): number => {
     const raw = localStorage.getItem(amountStorageKey(name));
@@ -131,7 +129,7 @@ const itemsStoreTarget = <T, Section>(
 });
 
 /**
- * 予算項目名をキーに localStorage に置いている値（残高・履歴）を同期する。
+ * 予算項目名から作ったキー（budget:amount:<名前> / budget:history:<名前>）で localStorage に置いている値（残高・履歴）を同期する。
  * 反映時は、新しい予算項目にない名前の値を消し（clear）、新しい予算項目の値を書き込む（apply）。
  * 消す対象は今の予算項目から決める。clear はどの apply よりも先に走るので、予算項目の反映順には依存しない。
  */

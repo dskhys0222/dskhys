@@ -164,7 +164,7 @@ describe('useFinanceSyncStore', () => {
 
     it('家計簿・ポートフォリオの同期対象を1つのスナップショットで送る', async () => {
         useBudgetStore.setState({ items: [{ id: 'b1', name: '食費' }] });
-        localStorage.setItem('食費', '3000');
+        localStorage.setItem('budget:amount:食費', '3000');
         localStorage.setItem(
             'budget:history:食費',
             JSON.stringify([
@@ -252,7 +252,7 @@ describe('useFinanceSyncStore', () => {
 
         expect(useFinanceSyncStore.getState().syncError).toBeNull();
         expect(useBudgetStore.getState().items).toEqual(snapshot.budget.items);
-        expect(localStorage.getItem('食費')).toBe('500');
+        expect(localStorage.getItem('budget:amount:食費')).toBe('500');
         expect(useStocksStore.getState().stocks).toEqual([stock]);
         expect(useFinanceSyncStore.getState().revision).toBe(4);
         expect(useFinanceSyncStore.getState().lastPullAt).not.toBeNull();
@@ -389,7 +389,7 @@ describe('useFinanceSyncStore', () => {
         expect(useBudgetStore.getState().items).toEqual([
             { id: 'b1', name: '食費' },
         ]);
-        expect(localStorage.getItem('食費')).toBe('1200');
+        expect(localStorage.getItem('budget:amount:食費')).toBe('1200');
         expect(useStocksStore.getState().stocks).toEqual([stock]);
 
         const sent = server.state.puts[0];
@@ -403,20 +403,20 @@ describe('useFinanceSyncStore', () => {
 
     it('取り込み時、サーバーにない予算項目の残高・履歴は消す', async () => {
         useBudgetStore.setState({ items: [{ id: 'old', name: '旧項目' }] });
-        localStorage.setItem('旧項目', '100');
+        localStorage.setItem('budget:amount:旧項目', '100');
         localStorage.setItem('budget:history:旧項目', '[]');
         await server.setFinance(emptySnapshot(), 1);
 
         await useFinanceSyncStore.getState().restoreFromServer();
 
         expect(useBudgetStore.getState().items).toEqual([]);
-        expect(localStorage.getItem('旧項目')).toBeNull();
+        expect(localStorage.getItem('budget:amount:旧項目')).toBeNull();
         expect(localStorage.getItem('budget:history:旧項目')).toBeNull();
     });
 
     it('古い項目の履歴キーと新しい項目の残高キーが同じでも、新しい残高を消さない', async () => {
         useBudgetStore.setState({ items: [{ id: 'old', name: '食費' }] });
-        localStorage.setItem('食費', '100');
+        localStorage.setItem('budget:amount:食費', '100');
         localStorage.setItem('budget:history:食費', '[]');
         const snapshot = emptySnapshot();
         snapshot.budget.items = [{ id: 'new', name: 'budget:history:食費' }];
@@ -425,8 +425,11 @@ describe('useFinanceSyncStore', () => {
 
         await useFinanceSyncStore.getState().restoreFromServer();
 
-        expect(localStorage.getItem('食費')).toBeNull();
-        expect(localStorage.getItem('budget:history:食費')).toBe('700');
+        expect(localStorage.getItem('budget:amount:食費')).toBeNull();
+        expect(localStorage.getItem('budget:history:食費')).toBeNull();
+        expect(localStorage.getItem('budget:amount:budget:history:食費')).toBe(
+            '700'
+        );
     });
 
     it('401 ならログアウト状態にしてエラーを表示する', async () => {
@@ -591,14 +594,14 @@ describe('useFinanceSyncStore', () => {
 
     it('"__proto__" という名前の予算項目も残高を同期できる', async () => {
         useBudgetStore.setState({ items: [{ id: 'p', name: '__proto__' }] });
-        localStorage.setItem('__proto__', '700');
+        localStorage.setItem('budget:amount:__proto__', '700');
         useSyncTriggerStore.getState().markChanged();
 
         await useFinanceSyncStore.getState().push();
-        localStorage.setItem('__proto__', '0');
+        localStorage.setItem('budget:amount:__proto__', '0');
         await useFinanceSyncStore.getState().restoreFromServer();
 
-        expect(localStorage.getItem('__proto__')).toBe('700');
+        expect(localStorage.getItem('budget:amount:__proto__')).toBe('700');
     });
 
     it('初回同期前に全件削除していたら、旧形式データで勝手に復活させず競合にする', async () => {

@@ -4,6 +4,7 @@ import {
     BudgetItem,
     readAmountFromLocalStorage,
 } from '@/features/budget/components/BudgetItem';
+import { amountStorageKey } from '@/features/budget/storage';
 import type { BudgetStore } from '@/features/budget/store/budgetStore';
 import { useBudgetStore } from '@/features/budget/store/budgetStore';
 import { useFinanceSyncStore } from '@/features/sync/syncStore';
@@ -27,7 +28,7 @@ function App() {
     useSyncTriggerStore((state) => state.dataVersion);
     useFinanceSyncStore((state) => state.lastPullAt);
     const totalAmount = budgetItems.reduce((sum, item) => {
-        const amount = readAmountFromLocalStorage(item.name);
+        const amount = readAmountFromLocalStorage(amountStorageKey(item.name));
         return sum + (amount ?? 0);
     }, 0);
     const removeBudgetItem = useBudgetStore(
