@@ -96,4 +96,72 @@ describe('SyncConflictDialog', () => {
 
         expect(screen.getByRole('alertdialog')).toBeTruthy();
     });
+
+    it('should focus the dialog instead of a choice and restore focus on close', () => {
+        const outside = document.createElement('button');
+        document.body.appendChild(outside);
+        outside.focus();
+        enterConflict();
+        render(<SyncConflictDialog />);
+
+        expect(document.activeElement).toBe(screen.getByRole('alertdialog'));
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(document.activeElement).toBe(outside);
+        outside.remove();
+    });
+
+    it('should keep Tab focus inside the dialog', () => {
+        enterConflict();
+        render(<SyncConflictDialog />);
+        const later = screen.getByRole('button', { name: /あとで選ぶ/ });
+        later.focus();
+
+        fireEvent.keyDown(document, { key: 'Tab' });
+
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: /このデバイスのデータを残す/ })
+        );
+    });
+
+    it('should compute the legacy candidate from the current local data', () => {
+        useBudgetStore.setState({
+            items: [
+                { id: 'b1', name: '食費' },
+                { id: 'b3', name: '交通費' },
+            ],
+        });
+        useFinanceSyncStore.setState({
+            hasConflict: true,
+            serverSnapshot: {
+                snapshot: serverSnapshot(),
+                revision: null,
+                legacy: {
+                    budget: null,
+                    portfolio: {
+                        version: '1.0',
+                        stocks: [
+                            {
+                                id: 's1',
+                                source: 'manual',
+                                name: 'A',
+                                ticker: 'A',
+                                value: 1,
+                                createdAt: '',
+                                updatedAt: '',
+                            },
+                        ],
+                    },
+                },
+            },
+        });
+        render(<SyncConflictDialog />);
+
+        // 予算はローカルにあるので埋めない（2件のまま）。銘柄はローカルが空なので旧データで埋める
+        expect(
+            screen.getByRole('row', { name: /予算項目 2件 2件/ })
+        ).toBeTruthy();
+        expect(screen.getByRole('row', { name: /銘柄 0件 1件/ })).toBeTruthy();
+    });
 });

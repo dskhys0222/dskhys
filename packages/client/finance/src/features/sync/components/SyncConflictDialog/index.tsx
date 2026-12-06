@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { mergeLegacyIntoLocal } from '../../legacy';
 import { collectSnapshot, type FinanceSnapshot } from '../../snapshot';
 import { useFinanceSyncStore } from '../../syncStore';
 import { useSyncTriggerStore } from '../../syncTriggerStore';
@@ -54,7 +55,7 @@ export function SyncConflictDialog() {
     const [dismissed, setDismissed] = useState(false);
     const [local, setLocal] = useState<FinanceSnapshot | null>(null);
     const titleId = useId();
-    const firstChoiceRef = useRef<HTMLButtonElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
 
     const open = hasConflict && !dismissed;
 
@@ -69,14 +70,54 @@ export function SyncConflictDialog() {
         setLocal(open ? collectSnapshot() : null);
     }, [open, dataVersion]);
 
+    // 表示したらダイアログ自体にフォーカスする。
+    // 別の操作の途中で開いても、Enter や Space でいきなりどちらかを選んでしまわないよう、選択肢にはフォーカスしない。
+    // 閉じたら元の位置にフォーカスを戻す
     useEffect(() => {
-        if (open) firstChoiceRef.current?.focus({ preventScroll: true });
+        if (!open) return;
+        const previous =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+        dialogRef.current?.focus({ preventScroll: true });
+        return () => {
+            if (previous?.isConnected) previous.focus({ preventScroll: true });
+        };
     }, [open]);
 
+    // Esc で閉じる。Tab の移動はダイアログの中に留める
     useEffect(() => {
         if (!open) return;
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setDismissed(true);
+            if (e.key === 'Escape') {
+                setDismissed(true);
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const dialog = dialogRef.current;
+            if (!dialog) return;
+            const focusable = Array.from(
+                dialog.querySelectorAll<HTMLElement>('button:not(:disabled)')
+            );
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!first || !last) {
+                e.preventDefault();
+                dialog.focus();
+                return;
+            }
+            const active = document.activeElement;
+            const outside = !dialog.contains(active);
+            if (
+                e.shiftKey &&
+                (active === first || active === dialog || outside)
+            ) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (active === last || outside)) {
+                e.preventDefault();
+                first.focus();
+            }
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
@@ -86,7 +127,12 @@ export function SyncConflictDialog() {
 
     // revision が null なのは旧形式からの移行候補
     const isLegacyCandidate = serverSnapshot?.revision === null;
-    const server = serverSnapshot?.snapshot ?? null;
+    // 旧データで埋める候補は「サーバー」を選んだ時点のローカルから作り直すので、表示も今のローカルから計算する
+    const legacy = serverSnapshot?.legacy;
+    const server =
+        legacy && local
+            ? mergeLegacyIntoLocal(local, legacy)
+            : (serverSnapshot?.snapshot ?? null);
     const serverLabel = isLegacyCandidate
         ? '以前のデータで埋めた場合'
         : 'サーバー';
@@ -97,6 +143,8 @@ export function SyncConflictDialog() {
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
+                tabIndex={-1}
+                ref={dialogRef}
                 className={styles.dialog}
             >
                 <h2 id={titleId} className={styles.title}>
@@ -158,7 +206,6 @@ export function SyncConflictDialog() {
 
                 <div className={styles.choices}>
                     <button
-                        ref={firstChoiceRef}
                         type="button"
                         className={styles.choiceButton}
                         disabled={isSyncing}

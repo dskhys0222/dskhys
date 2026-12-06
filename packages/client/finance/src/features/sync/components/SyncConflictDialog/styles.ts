@@ -23,6 +23,7 @@ export const styles = {
         backgroundColor: 'white',
         borderRadius: 'lg',
         boxShadow: 'xl',
+        outline: 'none',
     }),
     title: css({
         display: 'flex',

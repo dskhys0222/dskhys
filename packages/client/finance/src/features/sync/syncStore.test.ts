@@ -784,6 +784,15 @@ describe('useFinanceSyncStore', () => {
             expect(useSyncTriggerStore.getState().dirty).toBe(false);
         });
 
+        it('一度も同期していないデバイスにデータがあれば、サーバーになくても同期を再試行する', async () => {
+            useStocksStore.setState({ stocks: [stock] });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(server.state.puts).toHaveLength(1);
+            expect(useFinanceSyncStore.getState().revision).toBe(1);
+        });
+
         it('競合中は確認しない', async () => {
             useFinanceSyncStore.setState({ hasConflict: true });
 

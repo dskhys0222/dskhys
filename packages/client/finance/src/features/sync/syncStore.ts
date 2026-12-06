@@ -477,7 +477,12 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     }
                     if (serverRevision === undefined) return;
                     const { dirty } = useSyncTriggerStore.getState();
-                    if (serverRevision !== currentRevision(ctx) || dirty) {
+                    const revision = currentRevision(ctx);
+                    // 一度も同期していないデバイスのデータは未送信の変更として扱う（初回同期の失敗を再試行する）
+                    const neverSynced =
+                        revision === null &&
+                        !isSnapshotEmpty(collectSnapshot());
+                    if (serverRevision !== revision || dirty || neverSynced) {
                         await get().sync();
                     }
                 },
