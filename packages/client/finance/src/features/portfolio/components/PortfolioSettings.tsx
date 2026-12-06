@@ -143,6 +143,8 @@ export function PortfolioSettings() {
             useSettingsStore.getState().saveSettings();
             useCustomAggregationsStore.setState({ customAggregations: [] });
             useCustomAggregationsStore.getState().saveCustomAggregations();
+            useMFDataStore.setState({ mappings: [] });
+            useMFDataStore.getState().saveMappings();
             markChanged();
             setMessage({
                 type: 'success',

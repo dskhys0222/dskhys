@@ -31,10 +31,17 @@ const LEGACY_PORTFOLIO_PATH = '/api/portfolio/snapshot';
 const SESSION_EXPIRED_MESSAGE =
     'ログインの有効期限が切れました。再度ログインしてください。';
 
+interface LegacySnapshots {
+    budget: LegacyBudgetSnapshot | null;
+    portfolio: LegacyPortfolioSnapshot | null;
+}
+
 interface ServerSnapshot {
     snapshot: FinanceSnapshot;
     /** null は旧形式から移行する候補（サーバーにまだ新形式がない） */
     revision: number | null;
+    /** 旧形式から移行する候補のときの旧データ（選んだ時点のローカルに補完し直すため） */
+    legacy?: LegacySnapshots;
 }
 
 interface Context {
@@ -275,9 +282,32 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                 if (!isSameContent(merged, local)) {
                     // 未送信の変更（全件削除を含む）があるなら、旧データで勝手に埋めずに選ばせる
                     if (useSyncTriggerStore.getState().dirty) {
-                        enterConflict({ snapshot: merged, revision: null });
+                        enterConflict({
+                            snapshot: merged,
+                            revision: null,
+                            legacy: { budget, portfolio },
+                        });
                         return;
                     }
+                    applySnapshot(merged);
+                    set({ lastPullAt: new Date().toISOString() });
+                }
+                await upload(ctx, null);
+            };
+
+            /**
+             * 旧形式からの移行で「旧データで埋める」を選んだとき。
+             * 選んだ時点のローカルの空の部分だけを旧データで埋め、新形式で保存する。
+             * 未送信の状態は保存に成功するまで解除しない。
+             */
+            const fillFromLegacy = async (
+                ctx: Context,
+                legacy: LegacySnapshots
+            ) => {
+                const local = collectSnapshot();
+                const merged = mergeLegacyIntoLocal(local, legacy);
+                set({ hasConflict: false, serverSnapshot: null });
+                if (!isSameContent(merged, local)) {
                     applySnapshot(merged);
                     set({ lastPullAt: new Date().toISOString() });
                 }
@@ -400,11 +430,14 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                     if (strategy === 'server') {
                         if (serverSnapshot) {
                             await run(async (ctx) => {
-                                adopt(ctx, serverSnapshot);
-                                // 旧形式から移行する候補なら、取り込んだ内容を新形式で保存する
-                                if (serverSnapshot.revision === null) {
-                                    await upload(ctx, null);
+                                if (serverSnapshot.legacy) {
+                                    await fillFromLegacy(
+                                        ctx,
+                                        serverSnapshot.legacy
+                                    );
+                                    return;
                                 }
+                                adopt(ctx, serverSnapshot);
                             }, '取り込みに失敗しました');
                         } else {
                             set({ hasConflict: false });

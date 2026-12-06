@@ -540,4 +540,61 @@ describe('useFinanceSyncStore', () => {
         expect(sent?.portfolio.stocks).toEqual([]);
         expect(useFinanceSyncStore.getState().hasConflict).toBe(false);
     });
+
+    it('旧形式の競合で旧データを選んだとき、競合後の編集は残し空の部分だけ埋める', async () => {
+        server.state.legacyBudget = await encryptData(
+            JSON.stringify({
+                version: 1,
+                budgetItems: [{ id: 'b1', name: '食費' }],
+                budgetAmounts: { 食費: 800 },
+            }),
+            KEY
+        );
+        server.state.legacyPortfolio = await encryptData(
+            JSON.stringify({ version: '1.0', stocks: [stock] }),
+            KEY
+        );
+        useSyncTriggerStore.getState().markChanged();
+        await useFinanceSyncStore.getState().sync();
+        expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+
+        // 競合中にポートフォリオを編集
+        const added = { ...stock, id: 's2', name: '競合後に追加' };
+        useStocksStore.setState({ stocks: [added] });
+        useSyncTriggerStore.getState().markChanged();
+
+        await useFinanceSyncStore.getState().resolveConflict('server');
+
+        expect(useStocksStore.getState().stocks).toEqual([added]);
+        expect(useBudgetStore.getState().items).toEqual([
+            { id: 'b1', name: '食費' },
+        ]);
+        const sent = server.state.puts.at(-1)?.snapshot as
+            | FinanceSnapshot
+            | undefined;
+        expect(sent?.portfolio.stocks).toEqual([added]);
+        expect(useSyncTriggerStore.getState().dirty).toBe(false);
+    });
+
+    it('旧データを選んだ後の保存が失敗したら、未送信の状態を残す', async () => {
+        server.state.legacyPortfolio = await encryptData(
+            JSON.stringify({ version: '1.0', stocks: [stock] }),
+            KEY
+        );
+        useSyncTriggerStore.getState().markChanged();
+        await useFinanceSyncStore.getState().sync();
+
+        const base = server.fetchMock.getMockImplementation();
+        server.fetchMock.mockImplementation(async (url, init) =>
+            init?.method === 'PUT'
+                ? new Response('{}', { status: 500 })
+                : (base?.(url, init) ?? new Response('{}', { status: 404 }))
+        );
+        await useFinanceSyncStore.getState().resolveConflict('server');
+
+        expect(useStocksStore.getState().stocks).toEqual([stock]);
+        expect(useSyncTriggerStore.getState().dirty).toBe(true);
+        expect(useFinanceSyncStore.getState().lastSyncedAt).toBeNull();
+        expect(useFinanceSyncStore.getState().syncError).toContain('500');
+    });
 });
