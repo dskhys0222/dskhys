@@ -105,7 +105,7 @@ cat ~/.ssh/github_deploy.pub
 
 **設定例:**
 
-- `example.com` → `portfolio.example.com`, `budget.example.com` などを許可
+- `example.com` → `finance.example.com` などを許可
 - `myapp.local` → `api.myapp.local` などを許可
 
 **デフォルト:** `localhost`

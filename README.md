@@ -34,9 +34,11 @@ dskhys/
 ├── .github/workflows/     # CI/CDの設定
 ├── docs/                  # ドキュメント
 ├── packages/
-│   ├── server/           # サーバー用アプリケーション
-│   └── client/           # クライアント用アプリケーション
-│   └── libs/             # 共通ライブラリ
+│   ├── server/
+│   │   └── api/          # API サーバー（@dskhys/api）
+│   └── client/
+│       ├── finance/      # 家計簿 + ポートフォリオ PWA（@dskhys/finance）
+│       └── mf-scraper/   # マネーフォワード取得 CLI（@dskhys/mf-scraper、npm 公開）
 └── deployment/            # デプロイ用
 ```
 
@@ -57,6 +59,9 @@ pnpm api build
 
 # 開発サーバー起動（APIサーバー）
 pnpm api dev
+
+# 開発サーバー起動（Finance クライアント）
+pnpm finance dev
 ```
 
 ## 開発規約

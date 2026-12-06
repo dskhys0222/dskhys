@@ -1,7 +1,7 @@
 ---
 
-description: "Add a new React component to a client package (budget, portfolio, rss-reader, web). Generates the component file with Panda CSS styling and a Vitest unit test."
-argument-hint: "Component description (e.g., 'BudgetCard component in packages/client/budget showing amount and category')"
+description: "Add a new React component to a client package (finance). Generates the component file with Panda CSS styling and a Vitest unit test."
+argument-hint: "Component description (e.g., 'BudgetCard component in packages/client/finance showing amount and category')"
 agent: "agent"
 ---
 

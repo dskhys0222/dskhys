@@ -20,7 +20,7 @@
     - HTTP の `/sign-in/magic-link` は `disabledPaths` で無効化
     - 送信処理は管理コマンドが登録した受け取り手がいないと失敗する
     - 未登録のメールアドレスには発行しない（サインアップ不可）
-3. **CSRF**: Better Auth が `trustedOrigins`（`https://budget.<domain>`、`https://portfolio.<domain>`、`CORS_WHITELIST`）以外からの Cookie 付きリクエストを拒否する。CORS も同じドメイン配下に限定
+3. **CSRF**: Better Auth が `trustedOrigins`（`https://finance.<domain>`、`CORS_WHITELIST`）以外からの Cookie 付きリクエストを拒否する。CORS も同じドメイン配下に限定
 4. **XSS によるトークン窃取の軽減**: セッションは httpOnly Cookie で、JavaScript から読めない（旧方式はトークンを localStorage に保存していた）
 5. **レート制限**: Better Auth の組み込みレート制限（本番で有効）。クライアント IP は nginx が付け直す `X-Real-IP` から取る
 6. **秘密値**: `AUTH_SECRET` は必須・32 文字以上。未設定なら起動しない（旧方式では公開リポジトリにある既定値で署名されていた）

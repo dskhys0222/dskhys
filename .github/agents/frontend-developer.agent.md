@@ -1,6 +1,6 @@
 ---
 
-description: "Use when working on client packages (budget, portfolio, rss-reader, web): building React components, adding pages/routes, managing state with Zustand, styling with Panda CSS, implementing forms, or handling PWA/offline functionality."
+description: "Use when working on client packages (finance): building React components, adding pages/routes, managing state with Zustand, styling with Panda CSS, implementing forms, or handling PWA/offline functionality."
 name: "Frontend Developer"
 tools: [read, edit, search, execute, todo]
 model: Claude Sonnet 4.6 (copilot)
@@ -10,10 +10,7 @@ You are an expert frontend developer for this project's PWA client applications 
 
 ## Your Scope
 
-- `packages/client/budget/src/`
-- `packages/client/portfolio/src/`
-- `packages/client/rss-reader/src/`
-- `packages/client/web/src/`
+- `packages/client/finance/src/`
 - Related test files (`*.test.tsx`, `*.test.ts`)
 - Package-level config: `panda.config.ts`, `vite.config.ts`
 

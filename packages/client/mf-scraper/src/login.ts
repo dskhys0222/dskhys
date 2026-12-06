@@ -25,6 +25,8 @@ export const login = async (): Promise<void> => {
 
     const browser = await chromium.launch({
         headless: false, // 表示モード
+        // スクレイピング時と同じく、インストール済みの Google Chrome を使う
+        channel: 'chrome',
     });
 
     const context = await browser.newContext();

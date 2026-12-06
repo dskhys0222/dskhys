@@ -1,61 +1,103 @@
-name: Publish
+name: Publish mf-scraper
+
+# packages/client/mf-scraper/package.json の version を上げて main にマージすると、
+# そのバージョンが npm に未公開なら公開し、タグ mf-scraper-v<version> と GitHub Release を作る。
+# npm 側では Trusted Publishing（このリポジトリの publish.yaml）を設定しておくこと。
 
 on:
-    # push:
-    #   branches:
-    #     - 'main'
-    #   paths:
-    #     - 'packages/client/mf-scraper/package.json'
-    #     - 'packages/client/mf-scraper/src/**'
-    #     - '.github/workflows/publish.yaml'
+    push:
+        branches:
+            - "main"
+        paths:
+            - "packages/client/mf-scraper/**"
+            - ".github/workflows/publish.yaml"
     workflow_dispatch:
 
 permissions:
     contents: read
 
+concurrency:
+    group: publish-mf-scraper
+    cancel-in-progress: false
+
 jobs:
-    release:
+    publish:
         name: Publish
         runs-on: ubuntu-latest
         permissions:
-            contents: write
-            issues: write
-            pull-requests: write
-            id-token: write
+            contents: write # タグと GitHub Release の作成
+            id-token: write # npm Trusted Publishing と provenance
+        defaults:
+            run:
+                working-directory: packages/client/mf-scraper
 
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  fetch-depth: 0
+
+            - name: Check whether the version is already published
+              id: version
+              run: |
+                  NAME=$(node -p "require('./package.json').name")
+                  VERSION=$(node -p "require('./package.json').version")
+                  echo "name=$NAME" >> "$GITHUB_OUTPUT"
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+                    echo "$NAME@$VERSION is already published. Skip."
+                    echo "publish=false" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "$NAME@$VERSION will be published."
+                    echo "publish=true" >> "$GITHUB_OUTPUT"
+                  fi
 
             - name: Setup pnpm
+              if: steps.version.outputs.publish == 'true'
               uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
             - name: Setup Node.js
+              if: steps.version.outputs.publish == 'true'
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: "package.json"
                   cache: "pnpm"
                   registry-url: "https://registry.npmjs.org"
 
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
-
-            - name: Update npm
+            - name: Update npm (Trusted Publishing needs npm 11.5.1 or later)
+              if: steps.version.outputs.publish == 'true'
               run: npm install -g npm@latest
 
+            - name: Install dependencies
+              if: steps.version.outputs.publish == 'true'
+              run: pnpm install --frozen-lockfile
+
             - name: Lint
-              run: pnpm lint
+              if: steps.version.outputs.publish == 'true'
+              run: pnpm exec biome check .
+
+            - name: Typecheck
+              if: steps.version.outputs.publish == 'true'
+              run: pnpm typecheck
 
             - name: Test
-              run: pnpm mf-scraper test
+              if: steps.version.outputs.publish == 'true'
+              run: pnpm test
 
             - name: Build
-              run: pnpm mf-scraper build
+              if: steps.version.outputs.publish == 'true'
+              run: pnpm build
 
-            - name: Publish
-              run: npx semantic-release
+            - name: Publish to npm
+              if: steps.version.outputs.publish == 'true'
+              run: npm publish --ignore-scripts
+
+            - name: Create tag and GitHub Release
+              if: steps.version.outputs.publish == 'true'
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              working-directory: packages/client/mf-scraper
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: mf-scraper-v${{ steps.version.outputs.version }}
+              run: |
+                  gh release create "$TAG" \
+                    --repo "$GITHUB_REPOSITORY" \
+                    --target "$GITHUB_SHA" \
+                    --title "mf-scraper v${{ steps.version.outputs.version }}" \
+                    --generate-notes

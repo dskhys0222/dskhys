@@ -7,7 +7,7 @@ import { createTestUser, loginAs } from '../test-utils/auth.js';
 import { auth, issueLoginLink } from './auth.js';
 import { getAuthConfig } from './config.js';
 
-const ORIGIN = 'https://budget.example.test';
+const ORIGIN = 'https://finance.example.test';
 
 describe('認証（Better Auth）', () => {
     let userId: number;
@@ -199,10 +199,7 @@ describe('getAuthConfig', () => {
         expect(config.baseURL).toBe('https://example.com');
         expect(config.rpID).toBe('example.com');
         expect(config.cookieDomain).toBe('example.com');
-        expect(config.passkeyOrigins).toEqual([
-            'https://budget.example.com',
-            'https://portfolio.example.com',
-        ]);
+        expect(config.passkeyOrigins).toEqual(['https://finance.example.com']);
         expect(config.trustedOrigins).toContain('https://example.com');
     });
 

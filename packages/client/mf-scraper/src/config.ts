@@ -5,7 +5,7 @@ import * as path from 'node:path';
 export interface Config {
     encryptionKey: string;
     apiUrl: string;
-    /** ポートフォリオ画面の設定で発行した API キー */
+    /** Finance の設定画面で発行した API キー */
     apiKey: string;
 }
 
@@ -32,9 +32,9 @@ export const loadConfig = (): Config => {
                 '以下の形式で設定ファイルを作成してください:\n' +
                 JSON.stringify(
                     {
-                        encryptionKey: 'Base64エンコードされた32バイトのキー',
+                        encryptionKey: '64文字の16進数（32バイト）のキー',
                         apiUrl: 'https://api.example.com',
-                        apiKey: 'ポートフォリオ画面の設定で発行した API キー',
+                        apiKey: 'Finance の設定画面で発行した API キー',
                     },
                     null,
                     2
@@ -56,7 +56,7 @@ export const loadConfig = (): Config => {
         throw new Error(
             '設定ファイルにapiKeyがありません。\n' +
                 'API サーバーはパスキー認証に移行したため、apiUsername / apiPassword は使えません。\n' +
-                'ポートフォリオ画面の 設定 → マネーフォワード同期 で API キーを発行し、apiKey に設定してください。'
+                'Finance の 設定 → ポートフォリオ → マネーフォワード同期 で API キーを発行し、apiKey に設定してください。'
         );
     }
 

@@ -27,10 +27,10 @@ describe('Application Integration', () => {
     it('クライアントのサブドメインには Cookie 付きの CORS を許可する', async () => {
         const response = await request(app)
             .get('/health')
-            .set('Origin', 'https://budget.example.test');
+            .set('Origin', 'https://finance.example.test');
 
         expect(response.headers['access-control-allow-origin']).toBe(
-            'https://budget.example.test'
+            'https://finance.example.test'
         );
         expect(response.headers['access-control-allow-credentials']).toBe(
             'true'

@@ -2,7 +2,7 @@ import { type EncryptedData, encryptedToBase64 } from './encrypt.js';
 
 interface ApiClientOptions {
     baseUrl: string;
-    /** ポートフォリオ画面の設定で発行した API キー */
+    /** Finance の設定画面で発行した API キー */
     apiKey: string;
 }
 
@@ -46,7 +46,7 @@ export class ApiClient {
 
         if (response.status === 401) {
             throw new Error(
-                'API キーが無効です。ポートフォリオ画面の設定で発行し直し、設定ファイルの apiKey を更新してください。'
+                'API キーが無効です。Finance の設定画面で発行し直し、設定ファイルの apiKey を更新してください。'
             );
         }
         if (!response.ok) {

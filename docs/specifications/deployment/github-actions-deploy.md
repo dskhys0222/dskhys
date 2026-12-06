@@ -6,23 +6,23 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 
 ## ワークフロー定義
 
-| ファイル                           | トリガー                            | 説明                                  |
-| ---------------------------------- | ----------------------------------- | ------------------------------------- |
-| `.github/workflows/deploy.yaml`    | `push` (main) / `workflow_dispatch` | API・Budget・Portfolio の自動デプロイ |
-| `.github/workflows/setup-ssl.yaml` | `workflow_dispatch`                 | SSL 証明書初回セットアップ            |
+| ファイル                           | トリガー                            | 説明                        |
+| ---------------------------------- | ----------------------------------- | --------------------------- |
+| `.github/workflows/deploy.yaml`    | `push` (main) / `workflow_dispatch` | API・Finance の自動デプロイ |
+| `.github/workflows/setup-ssl.yaml` | `workflow_dispatch`                 | SSL 証明書初回セットアップ  |
 
 ## デプロイパイプライン
 
 ```txt
 1. Lint → 2. Test → 3. Build → 4. Deploy Apps → 5. Deploy Nginx
          ↓          ↓          ↓                ↓
-    変更検知   テスト実行   ビルド成果物    API/Budget/         最後にNginx
-                         アップロード    Portfolio同時実行    一括再起動
+    変更検知   テスト実行   ビルド成果物    API/Finance         最後にNginx
+                         アップロード    同時実行            一括再起動
 ```
 
 **Nginx デプロイの特徴:**
 
-- API、Budget、Portfolio のデプロイが**すべて完了**してから実行
+- API、Finance のデプロイが**すべて完了**してから実行
 - すべてのアプリが準備完了した状態で Nginx を再起動
 - Nginx の設定競合を防止
 
@@ -88,35 +88,23 @@ GitHub Actions CI/CD パイプラインでアプリケーションを自動デ�
 # sed を使用して既存値を置き換えるか、新規行として追加
 ```
 
-### 2. Budget デプロイ（deploy_budget）
+### 2. Finance デプロイ（deploy_finance）
 
 **トリガー条件:**
 
-- `packages/client/budget/**` に変更がある
+- `packages/client/finance/**` に変更がある（`compose.yaml`・`nginx.conf`・ロックファイル等の変更でも実行）
 
 **処理内容:**
 
-1. Budget をビルド
-2. `dist/` を `static/budget/` にアップロード
+1. Finance をビルド
+2. `dist/` を `static/finance/` にアップロード
 3. Nginx の再起動は `deploy_nginx` で実行
 
-### 3. Portfolio デプロイ（deploy_portfolio）
-
-**トリガー条件:**
-
-- `packages/client/portfolio/**` に変更がある
-
-**処理内容:**
-
-1. Portfolio をビルド
-2. `dist/` を `static/portfolio/` にアップロード
-3. Nginx の再起動は `deploy_nginx` で実行
-
-### 4. Nginx デプロイ（deploy_nginx）
+### 3. Nginx デプロイ（deploy_nginx）
 
 **実行タイミング:**
 
-- API、Budget、Portfolio のデプロイ**すべてが完了後**に実行
+- API、Finance のデプロイ**すべてが完了後**に実行
 - 変更がない場合でも、compose.yaml と nginx.conf は常に更新
 
 **処理内容:**

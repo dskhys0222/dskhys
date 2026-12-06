@@ -1,8 +1,6 @@
 packages:
     - packages/server/api
-    - packages/client/web
-    - packages/client/budget
-    - packages/client/portfolio
+    - packages/client/finance
     - packages/client/mf-scraper
 
 allowBuilds:
