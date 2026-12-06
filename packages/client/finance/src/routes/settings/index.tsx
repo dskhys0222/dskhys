@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { AppInfo } from '@/components/AppInfo';
 import {
     AccountSettings,
     FinanceSyncSettings,
@@ -24,6 +25,7 @@ function SettingsPage() {
             <AccountSettings />
             <FinanceSyncSettings />
             <PortfolioSettings />
+            <AppInfo />
         </div>
     );
 }
