@@ -64,7 +64,6 @@ export default function SubscriptionPage() {
                 items={activeSubItems}
                 categories={SUBSCRIPTION_CATEGORIES}
                 onAdd={() => navigate({ to: '/subscription/add' })}
-                onCardClick={(id) => navigate({ to: `/subscription/${id}` })}
                 onRemove={removeActiveSubItem}
                 onMove={handleMoveToCandidate}
                 moveButtonLabel="候補へ"
@@ -74,7 +73,6 @@ export default function SubscriptionPage() {
                 items={candidateSubItems}
                 categories={SUBSCRIPTION_CATEGORIES}
                 onAdd={() => navigate({ to: '/subscription/add' })}
-                onCardClick={(id) => navigate({ to: `/subscription/${id}` })}
                 onRemove={removeCandidateSubItem}
                 onMove={handleMoveToActive}
                 moveButtonLabel="契約へ"

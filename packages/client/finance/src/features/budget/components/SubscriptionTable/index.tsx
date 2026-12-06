@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Category } from '@/features/budget/constants/categories';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
@@ -10,8 +10,8 @@ interface SubscriptionTableProps {
     categories: Record<string, Category>;
     onRemove: (id: string) => void;
     onAdd: () => void;
-    onCardClick?: (id: string) => void;
-    onEdit?: (id: string) => void;
+    getDetailPath?: (id: string) => string;
+    getEditPath?: (id: string) => string;
     onMove?: (id: string) => void;
     moveButtonLabel?: string;
     onReorder?: (items: SubscriptionItem[]) => void;
@@ -23,8 +23,8 @@ export function SubscriptionTable({
     categories,
     onRemove,
     onAdd,
-    onCardClick,
-    onEdit,
+    getDetailPath = (id) => `/subscription/${id}`,
+    getEditPath = (id) => `/subscription/${id}/edit`,
     onMove,
     moveButtonLabel = '移動',
     onReorder,
@@ -56,19 +56,7 @@ export function SubscriptionTable({
     };
 
     const openDetail = (id: string) => {
-        if (onCardClick) {
-            onCardClick(id);
-        } else {
-            navigate({ to: `/subscription/${id}` });
-        }
-    };
-
-    const openEdit = (id: string) => {
-        if (onEdit) {
-            onEdit(id);
-        } else {
-            navigate({ to: `/subscription/${id}/edit` });
-        }
+        navigate({ to: getDetailPath(id) });
     };
 
     const formatPrice = (price: number) => {
@@ -479,17 +467,14 @@ export function SubscriptionTable({
                                                 </div>
                                             </td>
                                             <td className={tableStyles.td}>
-                                                <button
-                                                    type="button"
+                                                <Link
+                                                    to={getDetailPath(item.id)}
                                                     className={
                                                         tableStyles.nameLink
                                                     }
-                                                    onClick={() =>
-                                                        openDetail(item.id)
-                                                    }
                                                 >
                                                     {item.name}
-                                                </button>
+                                                </Link>
                                             </td>
                                             <td
                                                 className={`${tableStyles.td} ${tableStyles.price}`}
@@ -526,17 +511,16 @@ export function SubscriptionTable({
                                                         gap: '0.25rem',
                                                     }}
                                                 >
-                                                    <button
-                                                        type="button"
+                                                    <Link
+                                                        to={getEditPath(
+                                                            item.id
+                                                        )}
                                                         className={
                                                             tableStyles.editButton
                                                         }
-                                                        onClick={() =>
-                                                            openEdit(item.id)
-                                                        }
                                                     >
                                                         編集
-                                                    </button>
+                                                    </Link>
                                                     {onMove && (
                                                         <button
                                                             type="button"

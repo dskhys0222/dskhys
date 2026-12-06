@@ -128,6 +128,8 @@ export const tableStyles = {
         },
     }),
     editButton: css({
+        display: 'inline-block',
+        textDecoration: 'none',
         paddingInline: '2',
         paddingBlock: '1',
         backgroundColor: 'gray.600',
@@ -142,6 +144,7 @@ export const tableStyles = {
         },
     }),
     nameLink: css({
+        textDecoration: 'none',
         padding: 0,
         background: 'none',
         border: 'none',
