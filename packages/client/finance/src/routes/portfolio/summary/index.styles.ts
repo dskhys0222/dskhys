@@ -57,7 +57,8 @@ export const summaryStyles = {
         position: 'absolute',
         top: '0.5rem',
         right: '0.5rem',
-        zIndex: 10,
+        // グラフより前に出せば十分。ヘッダー・ナビゲーションバー (zIndex: 10) より前に出さない
+        zIndex: 1,
         display: 'flex',
         flexDirection: 'column',
         gap: '0.25rem',
