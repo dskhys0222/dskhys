@@ -34,6 +34,7 @@ export function PortfolioSettings() {
     // MF同期設定
     const hasEncryptionKey = useHasEncryptionKey();
     const mfData = useMFDataStore((state) => state.mfData);
+    const mappings = useMFDataStore((state) => state.mappings);
     const apiUrl = useAuthStore((state) => state.apiUrl);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const markChanged = useSyncTriggerStore((state) => state.markChanged);
@@ -44,6 +45,7 @@ export function PortfolioSettings() {
                 stocks,
                 settings,
                 customAggregations,
+                mappings,
                 exportedAt: new Date().toISOString(),
                 version: '1.0.0',
             };
@@ -85,6 +87,7 @@ export function PortfolioSettings() {
                     stocks: typeof stocks;
                     settings: typeof settings;
                     customAggregations: typeof customAggregations;
+                    mappings?: typeof mappings;
                 }>(json);
 
                 if (data.stocks && Array.isArray(data.stocks)) {
@@ -107,6 +110,12 @@ export function PortfolioSettings() {
                     useCustomAggregationsStore
                         .getState()
                         .saveCustomAggregations();
+                }
+
+                // マッピングを含まない旧形式のバックアップでは、今のマッピングを残す
+                if (data.mappings && Array.isArray(data.mappings)) {
+                    useMFDataStore.setState({ mappings: data.mappings });
+                    useMFDataStore.getState().saveMappings();
                 }
 
                 markChanged();

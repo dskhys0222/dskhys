@@ -61,6 +61,9 @@ app.use(cors(corsOptions));
 // Better Auth のハンドラー。body を自分で読むので express.json() より前に置く
 app.all(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
 
+// Finance スナップショットは家計簿・ポートフォリオの全データを1つの暗号化データで送るため、
+// 既定の上限（100kb）では足りなくなる。このパスだけ上限を広げる
+app.use('/api/finance', express.json({ limit: '10mb' }));
 app.use(express.json());
 
 // ヘルスチェック（エラーハンドラーの前に配置）

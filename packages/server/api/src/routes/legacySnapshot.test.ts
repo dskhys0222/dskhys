@@ -51,11 +51,15 @@ describe.each([
     it('未認証のGETは401を返す', async () => {
         const response = await request(app).get(path);
         expect(response.status).toBe(401);
+        expect(response.headers['content-type']).toMatch(/json/);
+        expect(response.body.error.message).toBe('Not authenticated');
     });
 
     it('データなしのGETは404を返す', async () => {
         const response = await request(app).get(path).set('Cookie', testCookie);
         expect(response.status).toBe(404);
+        expect(response.headers['content-type']).toMatch(/json/);
+        expect(response.body.error.message).toMatch(/not found/i);
     });
 
     it('データありのGETは200とデータを返す', async () => {
@@ -67,6 +71,7 @@ describe.each([
         const response = await request(app).get(path).set('Cookie', testCookie);
 
         expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toMatch(/json/);
         expect(response.body).toMatchObject(payload);
         expect(response.body.updatedAt).toBeDefined();
     });

@@ -18,6 +18,23 @@ describe('Application Integration', () => {
         expect(response.status).toBe(200);
     });
 
+    it('Finance スナップショットは既定の上限（100kb）を超える本文も受け付ける', async () => {
+        // 家計簿・ポートフォリオの全データを1つで送るため。未認証なので 413 ではなく 401 になる
+        const response = await request(app)
+            .put('/api/finance/snapshot')
+            .send({ data: 'a'.repeat(500 * 1024), iv: 'iv', tag: 'tag' });
+
+        expect(response.status).toBe(401);
+    });
+
+    it('Finance スナップショット以外は既定の上限を超える本文を受け付けない', async () => {
+        const response = await request(app)
+            .post('/api/item')
+            .send({ data: 'a'.repeat(500 * 1024) });
+
+        expect(response.status).toBe(413);
+    });
+
     it('存在しないエンドポイントは404を返す', async () => {
         const response = await request(app).get('/nonexistent');
 
