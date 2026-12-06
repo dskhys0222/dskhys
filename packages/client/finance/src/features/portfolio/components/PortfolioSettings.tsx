@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { StockMapping } from '@/features/portfolio/types';
 import {
     exportToJSON,
     importFromJSON,
@@ -19,6 +20,25 @@ import { settingsStyles } from './settings.styles';
  * ポートフォリオの設定（データ管理・マネーフォワード同期）。
  * API URL・ログイン・サーバー同期は画面上部の共通設定で行う。
  */
+const MAPPING_ACTIONS: ReadonlyArray<StockMapping['action']> = [
+    'update',
+    'skip',
+    'new',
+];
+
+const isStockMapping = (value: unknown): value is StockMapping => {
+    if (typeof value !== 'object' || value === null) return false;
+    const m = value as Record<string, unknown>;
+    return (
+        typeof m.id === 'string' &&
+        typeof m.mfStockId === 'string' &&
+        (typeof m.stockId === 'string' || m.stockId === null) &&
+        MAPPING_ACTIONS.includes(m.action as StockMapping['action']) &&
+        typeof m.createdAt === 'string' &&
+        typeof m.updatedAt === 'string'
+    );
+};
+
 export function PortfolioSettings() {
     const stocks = useStocksStore((state) => state.stocks);
     const settings = useSettingsStore((state) => state.settings);
@@ -87,8 +107,19 @@ export function PortfolioSettings() {
                     stocks: typeof stocks;
                     settings: typeof settings;
                     customAggregations: typeof customAggregations;
-                    mappings?: typeof mappings;
+                    mappings?: unknown;
                 }>(json);
+
+                // 壊れたマッピングを読み込むと後の操作で落ちるので、何も変えずに失敗にする
+                if (
+                    data.mappings !== undefined &&
+                    !(
+                        Array.isArray(data.mappings) &&
+                        data.mappings.every(isStockMapping)
+                    )
+                ) {
+                    throw new Error('Invalid mappings');
+                }
 
                 if (data.stocks && Array.isArray(data.stocks)) {
                     useStocksStore.setState({ stocks: data.stocks });
@@ -113,7 +144,7 @@ export function PortfolioSettings() {
                 }
 
                 // マッピングを含まない旧形式のバックアップでは、今のマッピングを残す
-                if (data.mappings && Array.isArray(data.mappings)) {
+                if (Array.isArray(data.mappings)) {
                     useMFDataStore.setState({ mappings: data.mappings });
                     useMFDataStore.getState().saveMappings();
                 }

@@ -61,6 +61,22 @@ describe('PortfolioSettings のバックアップ', () => {
         ).toEqual([mapping]);
     });
 
+    it('マッピングに不正な要素があれば何も変えずに失敗にする', async () => {
+        useMFDataStore.setState({ mappings: [mapping] });
+        const { container, findByText } = render(<PortfolioSettings />);
+
+        await importFile(container, {
+            stocks: [{ id: 'x' }],
+            settings: { version: '2.0.0' },
+            customAggregations: [],
+            mappings: [null],
+        });
+
+        await findByText(/インポートに失敗しました/);
+        expect(useMFDataStore.getState().mappings).toEqual([mapping]);
+        expect(useStocksStore.getState().stocks).toEqual([]);
+    });
+
     it('マッピングを含まない旧形式のバックアップでは今のマッピングを残す', async () => {
         useMFDataStore.setState({ mappings: [mapping] });
         const { container, findByText } = render(<PortfolioSettings />);

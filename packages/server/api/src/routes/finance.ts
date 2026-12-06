@@ -1,5 +1,5 @@
 import type { Router as ExpressRouter, Response } from 'express';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { err, ok, okAsync } from 'neverthrow';
 import { authenticate } from '../middleware/authenticate.js';
 import {
@@ -34,6 +34,15 @@ const respondConflict = (res: Response, snapshot: FinanceSnapshot | null) =>
         error: { message: 'Snapshot has been updated by another client' },
         ...(snapshot ? toResponseBody(snapshot) : {}),
     });
+
+/** app.ts はこのパスの本文を読まない（各ルートで認証の後に読む） */
+export const FINANCE_BASE_PATH = '/api/finance';
+
+/**
+ * 家計簿・ポートフォリオの全データを1つの暗号化データで送るため、既定の上限（100kb）では足りない。
+ * 未認証の大きな本文を読まないよう、authenticate の後に置く
+ */
+const parseLargeJson = express.json({ limit: '10mb' });
 
 /**
  * GET /api/finance/snapshot - Finance スナップショット（家計簿・ポートフォリオの全データ）を取得
@@ -71,6 +80,7 @@ financeRoutes.get(
 financeRoutes.put(
     '/snapshot',
     authenticate,
+    parseLargeJson,
     asyncHandler((req, res) => {
         const userId = req.user?.userId;
         if (!userId) {

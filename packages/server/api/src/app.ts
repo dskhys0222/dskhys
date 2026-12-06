@@ -5,6 +5,7 @@ import { auth } from './auth/auth.js';
 import { AUTH_BASE_PATH } from './auth/config.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { loggingMiddleware } from './middleware/logging.js';
+import { FINANCE_BASE_PATH } from './routes/finance.js';
 import { router } from './routes/index.js';
 
 export const app: Express = express();
@@ -61,10 +62,19 @@ app.use(cors(corsOptions));
 // Better Auth のハンドラー。body を自分で読むので express.json() より前に置く
 app.all(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
 
-// Finance スナップショットは家計簿・ポートフォリオの全データを1つの暗号化データで送るため、
-// 既定の上限（100kb）では足りなくなる。このパスだけ上限を広げる
-app.use('/api/finance', express.json({ limit: '10mb' }));
-app.use(express.json());
+// Finance API の本文は、認証の後にルート側で読む（routes/finance.ts）。
+// 全データを1つで送るため上限を広げており、未認証の大きな本文まで読まないようにする
+const parseJson = express.json();
+app.use((req, res, next) => {
+    if (
+        req.path === FINANCE_BASE_PATH ||
+        req.path.startsWith(`${FINANCE_BASE_PATH}/`)
+    ) {
+        next();
+        return;
+    }
+    parseJson(req, res, next);
+});
 
 // ヘルスチェック（エラーハンドラーの前に配置）
 app.get('/health', (_req, res) => {

@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from './app.js';
+import { runQuery } from './database/connection.js';
+import { createTestUser, loginAs } from './test-utils/auth.js';
 
 describe('Application Integration', () => {
     it('ヘルスチェックエンドポイントが正常に動作する', async () => {
@@ -25,6 +27,24 @@ describe('Application Integration', () => {
             .send({ data: 'a'.repeat(500 * 1024), iv: 'iv', tag: 'tag' });
 
         expect(response.status).toBe(401);
+        expect(response.headers['content-type']).toMatch(/json/);
+        expect(response.body.error.message).toBe('Not authenticated');
+    });
+
+    it('ログイン済みなら Finance スナップショットの大きな本文を保存できる', async () => {
+        await runQuery('DELETE FROM finance_snapshots');
+        await runQuery('DELETE FROM users');
+        await createTestUser('large-body@example.com');
+        const cookie = await loginAs('large-body@example.com');
+
+        const response = await request(app)
+            .put('/api/finance/snapshot')
+            .set('Cookie', cookie)
+            .send({ data: 'a'.repeat(500 * 1024), iv: 'iv', tag: 'tag' });
+
+        expect(response.status).toBe(201);
+        expect(response.headers['content-type']).toMatch(/json/);
+        expect(response.body.revision).toBe(1);
     });
 
     it('Finance スナップショット以外は既定の上限を超える本文を受け付けない', async () => {
@@ -33,6 +53,8 @@ describe('Application Integration', () => {
             .send({ data: 'a'.repeat(500 * 1024) });
 
         expect(response.status).toBe(413);
+        expect(response.headers['content-type']).toMatch(/json/);
+        expect(response.body.error.message).toEqual(expect.any(String));
     });
 
     it('存在しないエンドポイントは404を返す', async () => {
