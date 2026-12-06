@@ -1,0 +1,9 @@
+services:
+    mf-scraper:
+        build: .
+        image: mf-scraper
+        init: true
+        # Chrome は共有メモリが小さいと落ちやすい
+        shm_size: 1gb
+        volumes:
+            - ./config:/home/node/.config/mf-scraper
