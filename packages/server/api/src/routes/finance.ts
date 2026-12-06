@@ -4,6 +4,7 @@ import { err, ok, okAsync } from 'neverthrow';
 import { authenticate } from '../middleware/authenticate.js';
 import {
     getFinanceSnapshot,
+    getFinanceSnapshotRevision,
     insertFinanceSnapshotIfAbsent,
     updateFinanceSnapshotIfRevision,
 } from '../repository/financeSnapshotRepository.js';
@@ -62,6 +63,36 @@ financeRoutes.get(
                 return err(new NotFoundError('Finance snapshot'));
             }
             return ok(res.json(toResponseBody(snapshot)));
+        });
+    })
+);
+
+/**
+ * GET /api/finance/snapshot/revision - Finance スナップショットのリビジョンだけを取得
+ * 認証必須
+ *
+ * クライアントが定期的にサーバーの更新を確かめるための軽い API。
+ * 本体（暗号化データ）は返さないので、リビジョンが変わったときだけ GET /snapshot で取得すればよい。
+ */
+financeRoutes.get(
+    '/snapshot/revision',
+    authenticate,
+    asyncHandler((req, res) => {
+        const userId = req.user?.userId;
+        if (!userId) {
+            return err(new UnauthorizedError('User not authenticated'));
+        }
+
+        return getFinanceSnapshotRevision(userId).andThen((snapshot) => {
+            if (!snapshot) {
+                return err(new NotFoundError('Finance snapshot'));
+            }
+            return ok(
+                res.json({
+                    revision: snapshot.revision,
+                    updatedAt: snapshot.updated_at,
+                })
+            );
         });
     })
 );

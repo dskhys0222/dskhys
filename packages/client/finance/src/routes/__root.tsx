@@ -3,6 +3,7 @@ import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { useEffect } from 'react';
 import { Header } from '@/components/Header';
+import { SyncConflictDialog } from '@/features/sync/components/SyncConflictDialog';
 import { useAutoSync } from '@/features/sync/useAutoSync';
 import { useAuthStore } from '@/shared/authStore';
 import { styles } from './styles';
@@ -23,6 +24,7 @@ function RootComponent() {
             <main className={styles.main}>
                 <Outlet />
             </main>
+            <SyncConflictDialog />
             <TanStackDevtools
                 config={{
                     position: 'bottom-right',

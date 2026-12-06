@@ -17,6 +17,16 @@ export const getFinanceSnapshot = (userId: number) => {
 };
 
 /**
+ * ユーザーIDで Finance スナップショットのリビジョンと更新日時だけを取得（定期的な更新確認用）
+ */
+export const getFinanceSnapshotRevision = (userId: number) => {
+    return getOne<Pick<FinanceSnapshot, 'revision' | 'updated_at'>>(
+        'SELECT revision, updated_at FROM finance_snapshots WHERE user_id = ?',
+        [userId]
+    );
+};
+
+/**
  * スナップショットがまだないときだけ作成する（revision = 1）。
  * 既にあれば changes = 0 を返す。
  */
