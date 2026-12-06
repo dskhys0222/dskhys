@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 import type { PortfolioSnapshot } from '@/features/portfolio/types';
-import { decryptData, encryptData } from '@/features/portfolio/utils/crypto';
 import {
     loadFromLocalStorage,
     saveToLocalStorage,
 } from '@/features/portfolio/utils/storage';
 import { apiFetch } from '@/shared/api';
 import { useAuthStore } from '@/shared/authStore';
+import { decryptJson, encryptData } from '@/shared/crypto';
+import { getUsableEncryptionKey } from '@/shared/encryptionKeyStore';
 import {
     useCustomAggregationsStore,
     useMFDataStore,
@@ -57,7 +58,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
     serverSnapshot: null,
 
     push: async () => {
-        const { encryptionKey } = useMFDataStore.getState();
+        const encryptionKey = getUsableEncryptionKey();
         const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
         if (!encryptionKey) {
@@ -111,13 +112,10 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
                     conflictData?.data &&
                     conflictData?.tag
                 ) {
-                    const decrypted = await decryptData(
-                        conflictData.iv,
-                        conflictData.data,
-                        conflictData.tag,
+                    serverSnapshot = await decryptJson<PortfolioSnapshot>(
+                        conflictData,
                         encryptionKey
                     );
-                    serverSnapshot = JSON.parse(decrypted) as PortfolioSnapshot;
                 }
                 set({ hasConflict: true, serverSnapshot });
                 return;
@@ -144,7 +142,7 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
     },
 
     pull: async () => {
-        const { encryptionKey } = useMFDataStore.getState();
+        const encryptionKey = getUsableEncryptionKey();
         const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
         if (!encryptionKey) {
@@ -179,13 +177,10 @@ export const usePortfolioSyncStore = create<PortfolioSyncStore>((set, get) => ({
             }
 
             const encryptedData = await response.json();
-            const decrypted = await decryptData(
-                encryptedData.iv,
-                encryptedData.data,
-                encryptedData.tag,
+            const snapshot = await decryptJson<PortfolioSnapshot>(
+                encryptedData,
                 encryptionKey
             );
-            const snapshot = JSON.parse(decrypted) as PortfolioSnapshot;
 
             // 各storeに適用
             useStocksStore.setState({ stocks: snapshot.stocks });

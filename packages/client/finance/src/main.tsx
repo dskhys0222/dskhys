@@ -3,7 +3,6 @@ import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import {
     useCustomAggregationsStore,
-    useMFDataStore,
     useSettingsStore,
     useStocksStore,
 } from './features/portfolio/stores';
@@ -13,7 +12,6 @@ import { routeTree } from './routeTree.gen';
 useStocksStore.getState().loadStocks();
 useSettingsStore.getState().loadSettings();
 useCustomAggregationsStore.getState().loadCustomAggregations();
-useMFDataStore.getState().loadEncryptionKey();
 
 // Create a new router instance
 const router = createRouter({

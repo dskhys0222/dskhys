@@ -7,7 +7,6 @@ import type {
     Stock,
     StockMapping,
 } from '@/features/portfolio/types';
-import { decryptPortfolioData } from '@/features/portfolio/utils/crypto';
 import { createInitialMappings } from '@/features/portfolio/utils/mf-mapping';
 import {
     loadFromLocalStorage,
@@ -15,6 +14,8 @@ import {
 } from '@/features/portfolio/utils/storage';
 import { apiFetch } from '@/shared/api';
 import { useAuthStore } from '@/shared/authStore';
+import { decryptJson } from '@/shared/crypto';
+import { getUsableEncryptionKey } from '@/shared/encryptionKeyStore';
 import { useAutoSyncTriggerStore } from './useAutoSyncTriggerStore';
 
 const STORAGE_KEY = 'portfolio-stocks';
@@ -198,14 +199,11 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
 );
 
 // マネーフォワードデータストア
-const MF_ENCRYPTION_KEY_STORAGE_KEY = 'portfolio-mf-encryption-key';
 const MF_MAPPINGS_STORAGE_KEY = 'portfolio-mf-mappings';
 
 interface MFDataStore {
     /** マネーフォワードから取得したポートフォリオデータ（復号済み） */
     mfData: MFPortfolioData | null;
-    /** 暗号化キー（ローカルストレージに保存） */
-    encryptionKey: string;
     /** 読み込み中フラグ */
     isLoading: boolean;
     /** エラーメッセージ */
@@ -213,10 +211,6 @@ interface MFDataStore {
     /** MF銘柄とポートフォリオ銘柄のマッピング */
     mappings: StockMapping[];
 
-    /** 暗号化キーを設定 */
-    setEncryptionKey: (key: string) => void;
-    /** 暗号化キーを読み込み */
-    loadEncryptionKey: () => void;
     /** APIから暗号化データを取得して復号 */
     fetchAndDecrypt: () => Promise<void>;
     /** データをクリア */
@@ -241,26 +235,12 @@ interface MFDataStore {
 
 export const useMFDataStore = create<MFDataStore>((set, get) => ({
     mfData: null,
-    encryptionKey: '',
     isLoading: false,
     error: null,
     mappings: [],
 
-    setEncryptionKey: (key: string) => {
-        set({ encryptionKey: key });
-        saveToLocalStorage(MF_ENCRYPTION_KEY_STORAGE_KEY, key);
-    },
-
-    loadEncryptionKey: () => {
-        const key = loadFromLocalStorage<string>(
-            MF_ENCRYPTION_KEY_STORAGE_KEY,
-            ''
-        );
-        set({ encryptionKey: key });
-    },
-
     fetchAndDecrypt: async () => {
-        const { encryptionKey } = get();
+        const encryptionKey = getUsableEncryptionKey();
         const { apiUrl } = useAuthStore.getState();
 
         if (!encryptionKey) {
@@ -299,7 +279,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
             const encryptedData: EncryptedPortfolioResponse =
                 await response.json();
 
-            const decryptedData = await decryptPortfolioData<MFPortfolioData>(
+            const decryptedData = await decryptJson<MFPortfolioData>(
                 encryptedData,
                 encryptionKey
             );

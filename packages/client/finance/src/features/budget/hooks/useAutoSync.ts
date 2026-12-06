@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useAutoSyncTriggerStore } from '@/features/budget/store/autoSyncTriggerStore';
 import { useBudgetSyncStore } from '@/features/budget/store/budgetSyncStore';
 import { useAuthStore } from '@/shared/authStore';
+import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 
 const DEBOUNCE_MS = 2000;
 
@@ -11,11 +12,10 @@ let autoSyncScheduledVersion: string | null = null;
 export function useAutoSync(): void {
     const dataVersion = useAutoSyncTriggerStore((s) => s.dataVersion);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-    const encryptionKey = useBudgetSyncStore((s) => s.encryptionKey);
     const push = useBudgetSyncStore((s) => s.push);
     const isSyncing = useBudgetSyncStore((s) => s.isSyncing);
 
-    const hasKey = encryptionKey !== '';
+    const hasKey = useHasEncryptionKey();
 
     const hasMountedRef = useRef(false);
 

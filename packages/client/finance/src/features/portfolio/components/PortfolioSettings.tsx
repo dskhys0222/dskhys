@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     exportToJSON,
     importFromJSON,
 } from '@/features/portfolio/utils/storage';
 import { useAuthStore } from '@/shared/authStore';
+import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 import {
     useCustomAggregationsStore,
     useMFDataStore,
@@ -31,9 +32,8 @@ export function PortfolioSettings() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // MF同期設定
-    const encryptionKey = useMFDataStore((state) => state.encryptionKey);
+    const hasEncryptionKey = useHasEncryptionKey();
     const mfData = useMFDataStore((state) => state.mfData);
-    const setEncryptionKey = useMFDataStore((state) => state.setEncryptionKey);
     const apiUrl = useAuthStore((state) => state.apiUrl);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
@@ -45,12 +45,6 @@ export function PortfolioSettings() {
     const resolveConflict = usePortfolioSyncStore(
         (state) => state.resolveConflict
     );
-
-    const [mfEncryptionKey, setMfEncryptionKey] = useState(encryptionKey);
-
-    useEffect(() => {
-        setMfEncryptionKey(encryptionKey);
-    }, [encryptionKey]);
 
     const handleExport = () => {
         try {
@@ -163,14 +157,6 @@ export function PortfolioSettings() {
         }
     };
 
-    const handleSaveMFConfig = () => {
-        setEncryptionKey(mfEncryptionKey);
-        setMessage({
-            type: 'success',
-            text: 'ポートフォリオの暗号化キーを保存しました。',
-        });
-    };
-
     return (
         <div className={settingsStyles.page}>
             <h2 className={settingsStyles.title}>ポートフォリオ</h2>
@@ -240,7 +226,7 @@ export function PortfolioSettings() {
                     マネーフォワード同期
                 </h3>
                 <p className={settingsStyles.sectionDescription}>
-                    マネーフォワードからデータを取得するための設定を行います。
+                    マネーフォワードからデータを取得するための設定を行います。暗号化キーは画面上部の共通設定のものを使います。
                 </p>
 
                 {/* 最終更新情報 */}
@@ -256,38 +242,12 @@ export function PortfolioSettings() {
                     </div>
                 )}
 
-                <div className={settingsStyles.mfConfigForm}>
-                    <div className={settingsStyles.mfConfigGroup}>
-                        <label
-                            htmlFor="mf-encryption-key"
-                            className={settingsStyles.mfConfigLabel}
-                        >
-                            暗号化キー
-                        </label>
-                        <input
-                            id="mf-encryption-key"
-                            type="password"
-                            value={mfEncryptionKey}
-                            onChange={(e) => setMfEncryptionKey(e.target.value)}
-                            placeholder="暗号化キーを入力"
-                            className={settingsStyles.mfConfigInput}
-                        />
-                        <p className={settingsStyles.mfConfigNote}>
-                            mf-scraper
-                            の設定ファイルと同じ暗号化キーを入力してください。ポートフォリオのサーバー同期にも使います。
-                        </p>
-                    </div>
-
-                    <div>
-                        <button
-                            type="button"
-                            onClick={handleSaveMFConfig}
-                            className={`${settingsStyles.button} ${settingsStyles.exportButton}`}
-                        >
-                            💾 設定を保存
-                        </button>
-                    </div>
-                </div>
+                {!hasEncryptionKey && (
+                    <p className={settingsStyles.mfConfigNote}>
+                        画面上部の共通設定で暗号化キーを設定してください。mf-scraper
+                        の設定ファイルにも同じキーを設定します。
+                    </p>
+                )}
 
                 {isAuthenticated && apiUrl && (
                     <ApiKeySettings apiUrl={apiUrl} />
@@ -329,7 +289,7 @@ export function PortfolioSettings() {
                         type="button"
                         onClick={push}
                         disabled={
-                            isSyncing || !isAuthenticated || !encryptionKey
+                            isSyncing || !isAuthenticated || !hasEncryptionKey
                         }
                         className={`${settingsStyles.button} ${settingsStyles.exportButton}`}
                     >

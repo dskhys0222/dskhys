@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/shared/authStore';
+import { useEncryptionKeyStore } from '@/shared/encryptionKeyStore';
 import {
     useCustomAggregationsStore,
     useMFDataStore,
@@ -44,11 +45,11 @@ describe('usePortfolioSyncStore', () => {
 
         useMFDataStore.setState({
             mfData: null,
-            encryptionKey: 'test-encryption-key',
             isLoading: false,
             error: null,
             mappings: [],
         });
+        useEncryptionKeyStore.setState({ encryptionKey: 'ab'.repeat(32) });
         useAuthStore.setState({
             apiUrl: 'https://example.com',
             isAuthenticated: true,

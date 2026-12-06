@@ -4,9 +4,10 @@ import type {
     BudgetSnapshot,
     HistoryEntry,
 } from '@/features/budget/types/sync';
-import { decryptBudgetData, encryptData } from '@/features/budget/utils/crypto';
 import { apiFetch } from '@/shared/api';
 import { useAuthStore } from '@/shared/authStore';
+import { decryptJson, encryptData } from '@/shared/crypto';
+import { getUsableEncryptionKey } from '@/shared/encryptionKeyStore';
 import { useBudgetStore } from './budgetStore';
 import { useExpenseStore } from './expenseStore';
 import { useIncomeStore } from './incomeStore';
@@ -16,28 +17,25 @@ import {
 } from './subscriptionStore';
 
 interface BudgetSyncState {
-    encryptionKey: string;
     isSyncing: boolean;
     lastSyncedAt: string | null;
     lastPullAt: string | null;
     syncError: string | null;
     push: () => Promise<void>;
     pull: () => Promise<void>;
-    setEncryptionKey: (key: string) => void;
     clearError: () => void;
 }
 
 export const useBudgetSyncStore = create<BudgetSyncState>()(
     persist(
-        (set, get) => ({
-            encryptionKey: '',
+        (set) => ({
             isSyncing: false,
             lastSyncedAt: null,
             lastPullAt: null,
             syncError: null,
 
             push: async () => {
-                const { encryptionKey } = get();
+                const encryptionKey = getUsableEncryptionKey();
                 const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
                 if (!encryptionKey) {
@@ -138,7 +136,7 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
             },
 
             pull: async () => {
-                const { encryptionKey } = get();
+                const encryptionKey = getUsableEncryptionKey();
                 const { apiUrl, isAuthenticated } = useAuthStore.getState();
 
                 if (!encryptionKey) {
@@ -183,7 +181,7 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
                         data: string;
                         tag: string;
                     };
-                    const snapshot = await decryptBudgetData<BudgetSnapshot>(
+                    const snapshot = await decryptJson<BudgetSnapshot>(
                         encryptedData,
                         encryptionKey
                     );
@@ -229,10 +227,6 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
                 }
             },
 
-            setEncryptionKey: (key: string) => {
-                set({ encryptionKey: key });
-            },
-
             clearError: () => {
                 set({ syncError: null });
             },
@@ -240,7 +234,6 @@ export const useBudgetSyncStore = create<BudgetSyncState>()(
         {
             name: 'budget-sync-config',
             partialize: (state) => ({
-                encryptionKey: state.encryptionKey,
                 lastSyncedAt: state.lastSyncedAt,
             }),
         }

@@ -5,9 +5,9 @@ import { useEffect, useRef } from 'react';
 import { Header } from '@/components/Header';
 import { useAutoSync as useBudgetAutoSync } from '@/features/budget/hooks/useAutoSync';
 import { useAutoSync as usePortfolioAutoSync } from '@/features/portfolio/hooks/useAutoSync';
-import { useMFDataStore } from '@/features/portfolio/stores';
 import { usePortfolioSyncStore } from '@/features/portfolio/stores/usePortfolioSyncStore';
 import { useAuthStore } from '@/shared/authStore';
+import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 import { styles } from './styles';
 
 function RootComponent() {
@@ -16,7 +16,7 @@ function RootComponent() {
     const apiUrl = useAuthStore((s) => s.apiUrl);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const refreshSession = useAuthStore((s) => s.refreshSession);
-    const portfolioKey = useMFDataStore((s) => s.encryptionKey);
+    const hasEncryptionKey = useHasEncryptionKey();
     const pullPortfolio = usePortfolioSyncStore((s) => s.pull);
     const hasPulledPortfolioRef = useRef(false);
 
@@ -28,10 +28,10 @@ function RootComponent() {
     // 起動時に一度だけ、サーバーのポートフォリオを取り込む
     useEffect(() => {
         if (hasPulledPortfolioRef.current) return;
-        if (!isAuthenticated || !portfolioKey) return;
+        if (!isAuthenticated || !hasEncryptionKey) return;
         hasPulledPortfolioRef.current = true;
         pullPortfolio();
-    }, [isAuthenticated, portfolioKey, pullPortfolio]);
+    }, [isAuthenticated, hasEncryptionKey, pullPortfolio]);
 
     return (
         <div className={styles.app}>

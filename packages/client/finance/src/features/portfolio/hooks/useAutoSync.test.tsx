@@ -2,12 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     useCustomAggregationsStore,
-    useMFDataStore,
     useStocksStore,
 } from '@/features/portfolio/stores';
 import { useAutoSyncTriggerStore } from '@/features/portfolio/stores/useAutoSyncTriggerStore';
 import { usePortfolioSyncStore } from '@/features/portfolio/stores/usePortfolioSyncStore';
 import { useAuthStore } from '@/shared/authStore';
+import { useEncryptionKeyStore } from '@/shared/encryptionKeyStore';
 import { useAutoSync } from './useAutoSync';
 
 describe('useAutoSync', () => {
@@ -17,7 +17,7 @@ describe('useAutoSync', () => {
         vi.clearAllTimers();
 
         useAuthStore.setState({ isAuthenticated: true });
-        useMFDataStore.setState({ encryptionKey: 'key' });
+        useEncryptionKeyStore.setState({ encryptionKey: 'ab'.repeat(32) });
         useStocksStore.setState({ stocks: [] });
         useCustomAggregationsStore.setState({ customAggregations: [] });
         useAutoSyncTriggerStore.setState({ dataVersion: 0 });
