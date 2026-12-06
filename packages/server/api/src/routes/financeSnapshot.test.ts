@@ -78,6 +78,31 @@ describe('Finance Snapshot Routes', () => {
         expect(response.body.updatedAt).toBeDefined();
     });
 
+    it('revision API はリビジョンと更新日時だけを返し、なければ404', async () => {
+        const revision = () =>
+            request(app)
+                .get('/api/finance/snapshot/revision')
+                .set('Cookie', testCookie);
+
+        expect((await revision()).status).toBe(404);
+
+        await put(payload);
+        await put({ ...payload, data: 'c2Vjb25k', baseRevision: 1 });
+
+        const response = await revision();
+        expect(response.status).toBe(200);
+        expect(response.body.revision).toBe(2);
+        expect(response.body.updatedAt).toBeDefined();
+        expect(response.body.data).toBeUndefined();
+    });
+
+    it('revision API も未認証なら401を返す', async () => {
+        const response = await request(app).get(
+            '/api/finance/snapshot/revision'
+        );
+        expect(response.status).toBe(401);
+    });
+
     it('baseRevision が一致すれば更新して revision を増やす', async () => {
         await put(payload);
         const response = await put({

@@ -67,6 +67,11 @@ const createFakeServer = () => {
                 ? json(state.legacyPortfolio)
                 : json({}, 404);
         }
+        if (path === '/api/finance/snapshot/revision') {
+            return state.finance
+                ? json({ revision: state.finance.revision })
+                : json({}, 404);
+        }
         if (path !== '/api/finance/snapshot') return json({}, 404);
 
         if (method === 'GET') {
@@ -708,5 +713,105 @@ describe('useFinanceSyncStore', () => {
         expect(useFinanceSyncStore.getState().syncError).toContain(
             '旧形式のデータ形式'
         );
+    });
+
+    describe('checkForUpdates（定期的な更新確認）', () => {
+        const snapshotGets = () =>
+            server.fetchMock.mock.calls.filter(
+                ([url, init]) =>
+                    url === `${API}/api/finance/snapshot` &&
+                    (init?.method ?? 'GET') === 'GET'
+            );
+
+        it('サーバーのリビジョンが同じで未送信の変更もなければ、本体を取得しない', async () => {
+            await server.setFinance(emptySnapshot(), 3);
+            useFinanceSyncStore.setState({
+                revision: 3,
+                revisionApiUrl: API,
+            });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(snapshotGets()).toHaveLength(0);
+            expect(server.state.puts).toHaveLength(0);
+        });
+
+        it('サーバーが更新されていれば取り込む', async () => {
+            const remote = emptySnapshot();
+            remote.portfolio.stocks = [stock];
+            await server.setFinance(remote, 4);
+            useFinanceSyncStore.setState({
+                revision: 3,
+                revisionApiUrl: API,
+            });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(useStocksStore.getState().stocks).toEqual([stock]);
+            expect(useFinanceSyncStore.getState().revision).toBe(4);
+            expect(useFinanceSyncStore.getState().hasConflict).toBe(false);
+        });
+
+        it('サーバーが更新されていて未送信の変更もあれば競合にする', async () => {
+            const remote = emptySnapshot();
+            remote.portfolio.stocks = [stock];
+            await server.setFinance(remote, 4);
+            useFinanceSyncStore.setState({
+                revision: 3,
+                revisionApiUrl: API,
+            });
+            useBudgetStore.setState({ items: [{ id: 'b1', name: '食費' }] });
+            useSyncTriggerStore.getState().markChanged();
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(useFinanceSyncStore.getState().hasConflict).toBe(true);
+            expect(
+                useFinanceSyncStore.getState().serverSnapshot?.revision
+            ).toBe(4);
+        });
+
+        it('リビジョンが同じでも未送信の変更があれば送る', async () => {
+            await server.setFinance(emptySnapshot(), 3);
+            useFinanceSyncStore.setState({
+                revision: 3,
+                revisionApiUrl: API,
+            });
+            useStocksStore.setState({ stocks: [stock] });
+            useSyncTriggerStore.getState().markChanged();
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(server.state.puts).toHaveLength(1);
+            expect(server.state.puts[0]?.baseRevision).toBe(3);
+            expect(useSyncTriggerStore.getState().dirty).toBe(false);
+        });
+
+        it('一度も同期していないデバイスにデータがあれば、サーバーになくても同期を再試行する', async () => {
+            useStocksStore.setState({ stocks: [stock] });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(server.state.puts).toHaveLength(1);
+            expect(useFinanceSyncStore.getState().revision).toBe(1);
+        });
+
+        it('競合中は確認しない', async () => {
+            useFinanceSyncStore.setState({ hasConflict: true });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(server.fetchMock).not.toHaveBeenCalled();
+        });
+
+        it('通信に失敗してもエラーを表示しない', async () => {
+            server.fetchMock.mockImplementation(async () => {
+                throw new TypeError('Failed to fetch');
+            });
+
+            await useFinanceSyncStore.getState().checkForUpdates();
+
+            expect(useFinanceSyncStore.getState().syncError).toBeNull();
+        });
     });
 });

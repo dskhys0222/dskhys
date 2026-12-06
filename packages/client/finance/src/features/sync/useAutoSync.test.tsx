@@ -6,20 +6,22 @@ import { useAuthStore } from '@/shared/authStore';
 import { useEncryptionKeyStore } from '@/shared/encryptionKeyStore';
 import { useFinanceSyncStore } from './syncStore';
 import { useSyncTriggerStore } from './syncTriggerStore';
-import { useAutoSync } from './useAutoSync';
+import { POLL_INTERVAL_MS, useAutoSync } from './useAutoSync';
 
 describe('useAutoSync', () => {
     const push = vi.fn();
     const sync = vi.fn();
+    const checkForUpdates = vi.fn();
 
     beforeEach(() => {
         vi.useFakeTimers();
         push.mockReset();
         sync.mockReset();
+        checkForUpdates.mockReset();
         useAuthStore.setState({ isAuthenticated: true });
         useEncryptionKeyStore.setState({ encryptionKey: 'ab'.repeat(32) });
         useSyncTriggerStore.setState({ dataVersion: 0, dirty: false });
-        useFinanceSyncStore.setState({ push, sync } as never);
+        useFinanceSyncStore.setState({ push, sync, checkForUpdates } as never);
         useStocksStore.setState({ stocks: [] });
         useBudgetStore.setState({ items: [] });
     });
@@ -84,5 +86,49 @@ describe('useAutoSync', () => {
         });
 
         expect(sync).toHaveBeenCalledTimes(1);
+    });
+
+    it('表示中は定期的にサーバーの更新を確かめる', () => {
+        renderHook(() => useAutoSync());
+
+        act(() => {
+            vi.advanceTimersByTime(POLL_INTERVAL_MS - 1);
+        });
+        expect(checkForUpdates).not.toHaveBeenCalled();
+
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        expect(checkForUpdates).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            vi.advanceTimersByTime(POLL_INTERVAL_MS);
+        });
+        expect(checkForUpdates).toHaveBeenCalledTimes(2);
+    });
+
+    it('画面が隠れている間は更新を確かめない', () => {
+        const spy = vi
+            .spyOn(document, 'visibilityState', 'get')
+            .mockReturnValue('hidden');
+        renderHook(() => useAutoSync());
+
+        act(() => {
+            vi.advanceTimersByTime(POLL_INTERVAL_MS * 2);
+        });
+
+        expect(checkForUpdates).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
+
+    it('ログインしていなければ更新を確かめない', () => {
+        useAuthStore.setState({ isAuthenticated: false });
+        renderHook(() => useAutoSync());
+
+        act(() => {
+            vi.advanceTimersByTime(POLL_INTERVAL_MS * 2);
+        });
+
+        expect(checkForUpdates).not.toHaveBeenCalled();
     });
 });

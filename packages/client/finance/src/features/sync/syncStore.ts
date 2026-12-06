@@ -25,6 +25,7 @@ import {
 import { useSyncTriggerStore } from './syncTriggerStore';
 
 const SNAPSHOT_PATH = '/api/finance/snapshot';
+const REVISION_PATH = '/api/finance/snapshot/revision';
 const LEGACY_BUDGET_PATH = '/api/budget/snapshot';
 const LEGACY_PORTFOLIO_PATH = '/api/portfolio/snapshot';
 
@@ -36,7 +37,7 @@ interface LegacySnapshots {
     portfolio: LegacyPortfolioSnapshot | null;
 }
 
-interface ServerSnapshot {
+export interface ServerSnapshot {
     snapshot: FinanceSnapshot;
     /** null は旧形式から移行する候補（サーバーにまだ新形式がない） */
     revision: number | null;
@@ -72,6 +73,11 @@ interface FinanceSyncState {
     sync: () => Promise<void>;
     /** 未送信の変更をサーバーに送る */
     push: () => Promise<void>;
+    /**
+     * サーバーのリビジョンだけを軽く確かめ、変わっていれば（または未送信の変更があれば）同期する。
+     * 定期的な確認用。確認自体の失敗（オフラインなど）はエラーにしない
+     */
+    checkForUpdates: () => Promise<void>;
     /** サーバーのデータでこのデバイスを上書きする */
     restoreFromServer: () => Promise<void>;
     resolveConflict: (strategy: 'local' | 'server') => Promise<void>;
@@ -182,6 +188,22 @@ const fetchLegacySnapshot = async <T>(
         throw new SyncError('旧形式のデータ形式が正しくありません');
     }
     return decrypted as T;
+};
+
+/**
+ * サーバーのリビジョンを取得する。null はサーバーにまだスナップショットがないとき。
+ * 取得できなかったときは undefined
+ */
+const fetchServerRevision = async (
+    ctx: Context
+): Promise<number | null | undefined> => {
+    const response = await request(ctx, REVISION_PATH);
+    if (response.status === 404) return null;
+    if (!response.ok) return undefined;
+    const body = (await response.json().catch(() => null)) as {
+        revision?: unknown;
+    } | null;
+    return typeof body?.revision === 'number' ? body.revision : undefined;
 };
 
 const getContext = (): Context => {
@@ -432,6 +454,37 @@ export const useFinanceSyncStore = create<FinanceSyncState>()(
                         }
                         await upload(ctx, revision);
                     }, 'アップロードに失敗しました');
+                },
+
+                checkForUpdates: async () => {
+                    const state = get();
+                    if (state.isSyncing || state.hasConflict) return;
+                    let ctx: Context;
+                    try {
+                        ctx = getContext();
+                    } catch {
+                        return;
+                    }
+                    let serverRevision: number | null | undefined;
+                    try {
+                        serverRevision = await fetchServerRevision(ctx);
+                    } catch (e) {
+                        // ログイン切れは知らせる。通信エラー（オフラインなど）は次の確認に任せる
+                        if (e instanceof SyncError) {
+                            set({ syncError: e.message });
+                        }
+                        return;
+                    }
+                    if (serverRevision === undefined) return;
+                    const { dirty } = useSyncTriggerStore.getState();
+                    const revision = currentRevision(ctx);
+                    // 一度も同期していないデバイスのデータは未送信の変更として扱う（初回同期の失敗を再試行する）
+                    const neverSynced =
+                        revision === null &&
+                        !isSnapshotEmpty(collectSnapshot());
+                    if (serverRevision !== revision || dirty || neverSynced) {
+                        await get().sync();
+                    }
                 },
 
                 restoreFromServer: () =>
