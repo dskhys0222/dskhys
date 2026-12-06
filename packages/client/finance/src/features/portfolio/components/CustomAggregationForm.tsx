@@ -5,7 +5,8 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import {
     type CustomAggregationFormInput,
     type CustomAggregationFormValues,
-    customAggregationSchema,
+    createCustomAggregationSchema,
+    toAssignmentKey,
     toCustomAggregation,
 } from '../schemas/customAggregation';
 import type { CustomAggregation, Stock } from '../types';
@@ -60,7 +61,7 @@ function toDefaultValues(
         attributes,
         assignments: Object.fromEntries(
             (aggregation?.stockAssignments ?? []).map((s) => [
-                s.stockId,
+                toAssignmentKey(s.stockId),
                 keyByName.get(s.attributeName) ?? '',
             ])
         ),
@@ -97,7 +98,9 @@ export function CustomAggregationForm({
         unknown,
         CustomAggregationFormValues
     >({
-        resolver: zodResolver(customAggregationSchema),
+        resolver: zodResolver(
+            createCustomAggregationSchema(stocks.map((stock) => stock.id))
+        ),
         defaultValues: toDefaultValues(aggregation),
     });
 
@@ -131,11 +134,11 @@ export function CustomAggregationForm({
     const removeAttribute = (index: number) => {
         const removedKey = getValues(`attributes.${index}.key`);
         // 削除した属性を割り当てていた銘柄は未割り当てに戻す
-        for (const [stockId, attributeKey] of Object.entries(
+        for (const [assignmentKey, attributeKey] of Object.entries(
             getValues('assignments')
         )) {
             if (attributeKey === removedKey) {
-                setValue(`assignments.${stockId}`, '');
+                setValue(`assignments.${assignmentKey}`, '');
             }
         }
         remove(index);
@@ -296,46 +299,55 @@ export function CustomAggregationForm({
                     </div>
                 ) : (
                     <div className={styles.stockList}>
-                        {stocks.map((stock) => (
-                            <div key={stock.id} className={styles.stockItem}>
-                                <div className={styles.stockInfo}>
-                                    <span className={styles.stockTicker}>
-                                        {stock.ticker}
-                                    </span>
-                                    <span className={styles.stockName}>
-                                        {stock.name}
-                                    </span>
-                                    <span className={styles.stockValue}>
-                                        {formatCurrency(stock.value)}
-                                    </span>
-                                </div>
-                                {/* 割り当ては一覧の位置ではなく銘柄 ID で持つ */}
-                                <select
-                                    aria-label={`${stock.name}の属性`}
-                                    {...register(`assignments.${stock.id}`)}
-                                    className={styles.select}
+                        {stocks.map((stock) => {
+                            const assignmentKey = toAssignmentKey(stock.id);
+                            return (
+                                <div
+                                    key={stock.id}
+                                    className={styles.stockItem}
                                 >
-                                    <option value="">未割り当て</option>
-                                    {attributes
-                                        // 名前のない属性は選べないようにする（割り当て済みのものは残す）
-                                        .filter(
-                                            (attr) =>
-                                                attr.name.trim() !== '' ||
-                                                assignments[stock.id] ===
-                                                    attr.key
-                                        )
-                                        .map((attr) => (
-                                            <option
-                                                key={attr.key}
-                                                value={attr.key}
-                                            >
-                                                {attr.name.trim() ||
-                                                    '（名前未入力）'}
-                                            </option>
-                                        ))}
-                                </select>
-                            </div>
-                        ))}
+                                    <div className={styles.stockInfo}>
+                                        <span className={styles.stockTicker}>
+                                            {stock.ticker}
+                                        </span>
+                                        <span className={styles.stockName}>
+                                            {stock.name}
+                                        </span>
+                                        <span className={styles.stockValue}>
+                                            {formatCurrency(stock.value)}
+                                        </span>
+                                    </div>
+                                    {/* 割り当ては一覧の位置ではなく銘柄 ID で持つ */}
+                                    <select
+                                        aria-label={`${stock.name}の属性`}
+                                        {...register(
+                                            `assignments.${assignmentKey}`
+                                        )}
+                                        className={styles.select}
+                                    >
+                                        <option value="">未割り当て</option>
+                                        {attributes
+                                            // 名前のない属性は選べないようにする（割り当て済みのものは残す）
+                                            .filter(
+                                                (attr) =>
+                                                    attr.name.trim() !== '' ||
+                                                    assignments[
+                                                        assignmentKey
+                                                    ] === attr.key
+                                            )
+                                            .map((attr) => (
+                                                <option
+                                                    key={attr.key}
+                                                    value={attr.key}
+                                                >
+                                                    {attr.name.trim() ||
+                                                        '（名前未入力）'}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>

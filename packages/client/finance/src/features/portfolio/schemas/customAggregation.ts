@@ -4,70 +4,89 @@ import type {
     CustomAggregationStockAssignment,
 } from '../types';
 
-export const customAggregationSchema = z
-    .object({
-        name: z.string().trim().min(1, '集計名を入力してください'),
-        attributes: z.array(
-            z.object({
-                // 名前を変えても銘柄の割り当てが外れないよう、属性はキーで識別する
-                key: z.string(),
-                name: z.string(),
-                color: z.string(),
-                // 空欄は未設定。数値として読めない入力は未設定にせずエラーにする
-                targetRatio: z
-                    .string()
-                    .trim()
-                    .refine(
-                        (value) =>
-                            value === '' ||
-                            (Number.isFinite(Number(value)) &&
-                                Number(value) >= 0),
-                        '理想比は0以上の数値で入力してください'
+/**
+ * 銘柄 ID をフォームの割り当てフィールド名に変換する
+ *
+ * React Hook Form はフィールド名の `.` や `[` をパスの区切りとして扱うため、
+ * `Apple Inc._SBI` のような ID をそのまま使うとネストしたオブジェクトになってしまう。
+ * 区切り文字を含まない16進表記に変換して使う
+ */
+export function toAssignmentKey(stockId: string): string {
+    return `s${Array.from(new TextEncoder().encode(stockId), (byte) =>
+        byte.toString(16).padStart(2, '0')
+    ).join('')}`;
+}
+
+/**
+ * カスタム集計フォームのスキーマを作る
+ * @param stockIds 現在登録されている銘柄 ID（削除された銘柄の割り当ては検証しない）
+ */
+export const createCustomAggregationSchema = (stockIds: readonly string[]) =>
+    z
+        .object({
+            name: z.string().trim().min(1, '集計名を入力してください'),
+            attributes: z.array(
+                z.object({
+                    // 名前を変えても銘柄の割り当てが外れないよう、属性はキーで識別する
+                    key: z.string(),
+                    name: z.string(),
+                    color: z.string(),
+                    // 空欄は未設定。数値として読めない入力は未設定にせずエラーにする
+                    targetRatio: z
+                        .string()
+                        .trim()
+                        .refine(
+                            (value) =>
+                                value === '' ||
+                                (Number.isFinite(Number(value)) &&
+                                    Number(value) >= 0),
+                            '理想比は0以上の数値で入力してください'
+                        )
+                        .transform((value) =>
+                            value === '' ? undefined : Number(value)
+                        ),
+                })
+            ),
+            // toAssignmentKey(銘柄 ID) → 属性キー（未割り当ては空文字）
+            assignments: z.record(z.string(), z.string()),
+        })
+        .superRefine((data, ctx) => {
+            const names = data.attributes
+                .map((a) => a.name.trim())
+                .filter((name) => name !== '');
+            const assignedKeys = new Set(
+                stockIds
+                    .map(
+                        (stockId) => data.assignments[toAssignmentKey(stockId)]
                     )
-                    .transform((value) =>
-                        value === '' ? undefined : Number(value)
-                    ),
-            })
-        ),
-        // 銘柄 ID → 属性キー（未割り当ては空文字）
-        assignments: z.record(z.string(), z.string()),
-    })
-    .superRefine((data, ctx) => {
-        const names = data.attributes
-            .map((a) => a.name.trim())
-            .filter((name) => name !== '');
-        const assignedKeys = new Set(
-            Object.values(data.assignments).filter(Boolean)
-        );
+                    .filter(Boolean)
+            );
 
-        let message: string | undefined;
-        if (names.length === 0) {
-            message = '少なくとも1つの属性を入力してください';
-        } else if (new Set(names).size !== names.length) {
-            message = '属性名が重複しています';
-        } else if (
-            data.attributes.some(
-                (a) => assignedKeys.has(a.key) && a.name.trim() === ''
-            )
-        ) {
-            message = '銘柄に割り当てている属性の名前を入力してください';
-        }
+            let message: string | undefined;
+            if (names.length === 0) {
+                message = '少なくとも1つの属性を入力してください';
+            } else if (new Set(names).size !== names.length) {
+                message = '属性名が重複しています';
+            } else if (
+                data.attributes.some(
+                    (a) => assignedKeys.has(a.key) && a.name.trim() === ''
+                )
+            ) {
+                message = '銘柄に割り当てている属性の名前を入力してください';
+            }
 
-        if (message) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['attributes', 'root'],
-                message,
-            });
-        }
-    });
+            if (message) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['attributes', 'root'],
+                    message,
+                });
+            }
+        });
 
-export type CustomAggregationFormInput = z.input<
-    typeof customAggregationSchema
->;
-export type CustomAggregationFormValues = z.output<
-    typeof customAggregationSchema
->;
+type CustomAggregationSchema = ReturnType<typeof createCustomAggregationSchema>;
+export type CustomAggregationFormInput = z.input<CustomAggregationSchema>;
+export type CustomAggregationFormValues = z.output<CustomAggregationSchema>;
 
 /**
  * フォームの値をストアに保存する形に変換する
@@ -95,7 +114,7 @@ export function toCustomAggregation(
         ),
         stockAssignments: stockIds.flatMap((stockId) => {
             const attributeName = nameByKey.get(
-                values.assignments[stockId] ?? ''
+                values.assignments[toAssignmentKey(stockId)] ?? ''
             );
             return attributeName ? [{ stockId, attributeName }] : [];
         }),
