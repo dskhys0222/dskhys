@@ -8,194 +8,262 @@ export const Route = createFileRoute('/cash-flow/income/add')({
     component: IncomeAddPage,
 });
 
-interface FormState {
-    category: string;
-    name: string;
-    pricePerMonth: number;
-    pricePerYear: number;
-    remark: string;
-}
-
-const initialFormState: FormState = {
-    category: '',
-    name: '',
-    pricePerMonth: 0,
-    pricePerYear: 0,
-    remark: '',
-};
-
 function IncomeAddPage() {
     const navigate = useNavigate();
-    const addIncomeItem = useIncomeStore((state) => state.addItem);
-    const [form, setForm] = useState<FormState>(initialFormState);
+    const addItem = useIncomeStore((state) => state.addItem);
 
-    const handleSubmit = () => {
-        if (form.name && form.category) {
-            addIncomeItem({
-                category: form.category,
-                name: form.name,
-                pricePerMonth: form.pricePerMonth,
-                pricePerYear: form.pricePerYear,
-                remark: form.remark,
-            });
-            navigate({ to: '/cash-flow' });
+    const [formData, setFormData] = useState({
+        category: Object.keys(INCOME_CATEGORIES)[0],
+        name: '',
+        pricePerMonth: '',
+        pricePerYear: '',
+        remark: '',
+    });
+
+    const handleChange = (
+        e: React.ChangeEvent<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+        >
+    ) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (
+            !formData.name.trim() ||
+            !formData.pricePerMonth ||
+            !formData.pricePerYear
+        ) {
+            return;
         }
+
+        addItem({
+            category: formData.category,
+            name: formData.name,
+            pricePerMonth: Number(formData.pricePerMonth),
+            pricePerYear: Number(formData.pricePerYear),
+            remark: formData.remark || undefined,
+        });
+
+        navigate({ to: '/cash-flow' });
+    };
+
+    const handleCancel = () => {
+        navigate({ to: '/cash-flow' });
     };
 
     return (
         <div className={styles.pageStack}>
-            <h1
-                style={{
-                    fontSize: '1.5rem',
-                    fontWeight: 'bold',
-                    marginBottom: '1rem',
-                }}
-            >
-                収入を追加
-            </h1>
             <div
                 style={{
-                    padding: '1rem',
-                    backgroundColor: '#f9fafb',
-                    borderRadius: '0.5rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1.5rem',
                 }}
             >
-                <select
-                    value={form.category}
-                    onChange={(e) =>
-                        setForm({ ...form, category: e.target.value })
-                    }
-                    style={{
-                        width: '100%',
-                        marginBottom: '1rem',
-                        padding: '0.5rem',
-                        borderRadius: '0.25rem',
-                        border: '1px solid #d1d5db',
-                        fontSize: '1rem',
-                        boxSizing: 'border-box',
-                    }}
-                >
-                    <option value="">カテゴリーを選択</option>
-                    {Object.entries(INCOME_CATEGORIES).map(([key, cat]) => (
-                        <option key={key} value={key}>
-                            {cat.name}
-                        </option>
-                    ))}
-                </select>
-                <input
-                    type="text"
-                    placeholder="名称"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    style={{
-                        width: '100%',
-                        marginBottom: '1rem',
-                        padding: '0.5rem',
-                        borderRadius: '0.25rem',
-                        border: '1px solid #d1d5db',
-                        fontSize: '1rem',
-                        boxSizing: 'border-box',
-                    }}
-                />
-                <input
-                    type="number"
-                    placeholder="月額"
-                    value={form.pricePerMonth}
-                    onChange={(e) =>
-                        setForm({
-                            ...form,
-                            pricePerMonth: Number(e.target.value),
-                        })
-                    }
-                    style={{
-                        width: '100%',
-                        marginBottom: '1rem',
-                        padding: '0.5rem',
-                        borderRadius: '0.25rem',
-                        border: '1px solid #d1d5db',
-                        fontSize: '1rem',
-                        boxSizing: 'border-box',
-                    }}
-                />
-                <input
-                    type="number"
-                    placeholder="年額"
-                    value={form.pricePerYear}
-                    onChange={(e) =>
-                        setForm({
-                            ...form,
-                            pricePerYear: Number(e.target.value),
-                        })
-                    }
-                    style={{
-                        width: '100%',
-                        marginBottom: '1rem',
-                        padding: '0.5rem',
-                        borderRadius: '0.25rem',
-                        border: '1px solid #d1d5db',
-                        fontSize: '1rem',
-                        boxSizing: 'border-box',
-                    }}
-                />
-                <input
-                    type="text"
-                    placeholder="備考"
-                    value={form.remark}
-                    onChange={(e) =>
-                        setForm({ ...form, remark: e.target.value })
-                    }
-                    style={{
-                        width: '100%',
-                        marginBottom: '1rem',
-                        padding: '0.5rem',
-                        borderRadius: '0.25rem',
-                        border: '1px solid #d1d5db',
-                        fontSize: '1rem',
-                        boxSizing: 'border-box',
-                    }}
-                />
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>
+                    収入を追加
+                </h1>
+                <button type="button" onClick={handleCancel}>
+                    ✕
+                </button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
                 <div
                     style={{
                         display: 'flex',
-                        gap: '0.5rem',
+                        flexDirection: 'column',
+                        gap: '1rem',
+                        marginBottom: '2rem',
                     }}
                 >
+                    <div>
+                        <label
+                            htmlFor="category"
+                            style={{
+                                display: 'block',
+                                marginBottom: '0.5rem',
+                                fontWeight: 'bold',
+                            }}
+                        >
+                            カテゴリ
+                        </label>
+                        <select
+                            id="category"
+                            name="category"
+                            value={formData.category}
+                            onChange={handleChange}
+                            style={{
+                                width: '100%',
+                                padding: '0.5rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid #ddd',
+                            }}
+                        >
+                            {Object.entries(INCOME_CATEGORIES).map(
+                                ([key, category]) => (
+                                    <option key={key} value={key}>
+                                        {category.name}
+                                    </option>
+                                )
+                            )}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="name"
+                            style={{
+                                display: 'block',
+                                marginBottom: '0.5rem',
+                                fontWeight: 'bold',
+                            }}
+                        >
+                            名称 *
+                        </label>
+                        <input
+                            id="name"
+                            type="text"
+                            name="name"
+                            value={formData.name}
+                            onChange={handleChange}
+                            required
+                            style={{
+                                width: '100%',
+                                padding: '0.5rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid #ddd',
+                                boxSizing: 'border-box',
+                            }}
+                        />
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="pricePerMonth"
+                            style={{
+                                display: 'block',
+                                marginBottom: '0.5rem',
+                                fontWeight: 'bold',
+                            }}
+                        >
+                            月額 (¥) *
+                        </label>
+                        <input
+                            id="pricePerMonth"
+                            type="number"
+                            name="pricePerMonth"
+                            value={formData.pricePerMonth}
+                            onChange={handleChange}
+                            required
+                            style={{
+                                width: '100%',
+                                padding: '0.5rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid #ddd',
+                                boxSizing: 'border-box',
+                            }}
+                        />
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="pricePerYear"
+                            style={{
+                                display: 'block',
+                                marginBottom: '0.5rem',
+                                fontWeight: 'bold',
+                            }}
+                        >
+                            年額 (¥) *
+                        </label>
+                        <input
+                            id="pricePerYear"
+                            type="number"
+                            name="pricePerYear"
+                            value={formData.pricePerYear}
+                            onChange={handleChange}
+                            required
+                            style={{
+                                width: '100%',
+                                padding: '0.5rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid #ddd',
+                                boxSizing: 'border-box',
+                            }}
+                        />
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="remark"
+                            style={{
+                                display: 'block',
+                                marginBottom: '0.5rem',
+                                fontWeight: 'bold',
+                            }}
+                        >
+                            備考
+                        </label>
+                        <textarea
+                            id="remark"
+                            name="remark"
+                            value={formData.remark}
+                            onChange={handleChange}
+                            rows={3}
+                            style={{
+                                width: '100%',
+                                padding: '0.5rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid #ddd',
+                                boxSizing: 'border-box',
+                            }}
+                        />
+                    </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
                     <button
-                        type="button"
-                        onClick={handleSubmit}
+                        type="submit"
                         style={{
                             flex: 1,
                             padding: '0.75rem',
-                            backgroundColor: '#10b981',
+                            backgroundColor: '#3b82f6',
                             color: 'white',
-                            borderRadius: '0.25rem',
+                            borderRadius: '0.5rem',
                             border: 'none',
                             cursor: 'pointer',
                             fontWeight: 'bold',
-                            fontSize: '1rem',
                         }}
                     >
                         追加
                     </button>
                     <button
                         type="button"
-                        onClick={() => navigate({ to: '/cash-flow' })}
+                        onClick={handleCancel}
                         style={{
                             flex: 1,
                             padding: '0.75rem',
-                            backgroundColor: '#ef4444',
+                            backgroundColor: '#9ca3af',
                             color: 'white',
-                            borderRadius: '0.25rem',
+                            borderRadius: '0.5rem',
                             border: 'none',
                             cursor: 'pointer',
                             fontWeight: 'bold',
-                            fontSize: '1rem',
                         }}
                     >
                         キャンセル
                     </button>
                 </div>
-            </div>
+            </form>
         </div>
     );
 }

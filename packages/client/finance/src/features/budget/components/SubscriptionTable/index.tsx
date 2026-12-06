@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Category } from '@/features/budget/constants/categories';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
@@ -10,7 +10,8 @@ interface SubscriptionTableProps {
     categories: Record<string, Category>;
     onRemove: (id: string) => void;
     onAdd: () => void;
-    onCardClick?: (id: string) => void;
+    getDetailPath?: (id: string) => string;
+    getEditPath?: (id: string) => string;
     onMove?: (id: string) => void;
     moveButtonLabel?: string;
     onReorder?: (items: SubscriptionItem[]) => void;
@@ -22,7 +23,8 @@ export function SubscriptionTable({
     categories,
     onRemove,
     onAdd,
-    onCardClick,
+    getDetailPath = (id) => `/subscription/${id}`,
+    getEditPath = (id) => `/subscription/${id}/edit`,
     onMove,
     moveButtonLabel = '移動',
     onReorder,
@@ -51,6 +53,10 @@ export function SubscriptionTable({
         return category
             ? { bgColor: category.bgColor, borderColor: category.borderColor }
             : { bgColor: '#B0BEC5', borderColor: '#90A4AE' };
+    };
+
+    const openDetail = (id: string) => {
+        navigate({ to: getDetailPath(id) });
     };
 
     const formatPrice = (price: number) => {
@@ -351,24 +357,14 @@ export function SubscriptionTable({
                                         onTouchEnd={(e) =>
                                             handleTouchEnd(e, item.id)
                                         }
-                                        onClick={() => {
-                                            if (onCardClick) {
-                                                onCardClick(item.id);
-                                            } else {
-                                                navigate({
-                                                    to: `/subscription/${item.id}`,
-                                                });
-                                            }
-                                        }}
+                                        onClick={() => openDetail(item.id)}
                                         onKeyDown={(e) => {
                                             if (
                                                 e.key === 'Enter' ||
                                                 e.key === ' '
                                             ) {
                                                 e.preventDefault();
-                                                navigate({
-                                                    to: `/subscription/${item.id}`,
-                                                });
+                                                openDetail(item.id);
                                             }
                                         }}
                                     >
@@ -471,7 +467,14 @@ export function SubscriptionTable({
                                                 </div>
                                             </td>
                                             <td className={tableStyles.td}>
-                                                {item.name}
+                                                <Link
+                                                    to={getDetailPath(item.id)}
+                                                    className={
+                                                        tableStyles.nameLink
+                                                    }
+                                                >
+                                                    {item.name}
+                                                </Link>
                                             </td>
                                             <td
                                                 className={`${tableStyles.td} ${tableStyles.price}`}
@@ -508,6 +511,16 @@ export function SubscriptionTable({
                                                         gap: '0.25rem',
                                                     }}
                                                 >
+                                                    <Link
+                                                        to={getEditPath(
+                                                            item.id
+                                                        )}
+                                                        className={
+                                                            tableStyles.editButton
+                                                        }
+                                                    >
+                                                        編集
+                                                    </Link>
                                                     {onMove && (
                                                         <button
                                                             type="button"

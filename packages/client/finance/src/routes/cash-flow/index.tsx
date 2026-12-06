@@ -37,9 +37,8 @@ function CashFlowPage() {
                 items={incomeItems}
                 categories={INCOME_CATEGORIES}
                 onAdd={() => navigate({ to: '/cash-flow/income/add' })}
-                onCardClick={(id) =>
-                    navigate({ to: `/cash-flow/income/${id}` })
-                }
+                getDetailPath={(id) => `/cash-flow/income/${id}`}
+                getEditPath={(id) => `/cash-flow/income/${id}/edit`}
                 onRemove={removeIncomeItem}
             />
 
@@ -48,9 +47,8 @@ function CashFlowPage() {
                 items={expenseItems}
                 categories={EXPENSE_CATEGORIES}
                 onAdd={() => navigate({ to: '/cash-flow/expense/add' })}
-                onCardClick={(id) =>
-                    navigate({ to: `/cash-flow/expense/${id}` })
-                }
+                getDetailPath={(id) => `/cash-flow/expense/${id}`}
+                getEditPath={(id) => `/cash-flow/expense/${id}/edit`}
                 onRemove={removeExpenseItem}
             />
         </div>
