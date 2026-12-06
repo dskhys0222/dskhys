@@ -30,7 +30,7 @@ function HomePage() {
     const applySync = useMFDataStore((state) => state.applySync);
 
     const [sortBy, setSortBy] = useState<string>('value');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const [touchStartX, setTouchStartX] = useState<number>(0);
     const [swipingId, setSwipingId] = useState<string | null>(null);
     const [swipeOffset, setSwipeOffset] = useState<number>(0);
