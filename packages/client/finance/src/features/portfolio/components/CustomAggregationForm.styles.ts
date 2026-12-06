@@ -1,6 +1,6 @@
 import { css } from '../../../../styled-system/css';
 
-export const newAggregationStyles = {
+export const customAggregationFormStyles = {
     page: css({
         display: 'flex',
         flexDirection: 'column',
@@ -59,6 +59,13 @@ export const newAggregationStyles = {
     }),
     inputError: css({
         borderColor: 'red.500',
+    }),
+    attributeNameInput: css({
+        flex: 1,
+        minWidth: 0,
+    }),
+    ratioInput: css({
+        width: '80px',
     }),
     error: css({
         fontSize: 'xs',

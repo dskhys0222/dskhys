@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import {
     type StockFormData,
+    type StockFormInput,
     stockSchema,
 } from '@/features/portfolio/schemas/stock';
 import { useStocksStore } from '@/features/portfolio/stores';
@@ -24,9 +25,8 @@ function EditStockPage() {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
-    } = useForm<StockFormData>({
-        // biome-ignore lint/suspicious/noExplicitAny: 互換性不足らしい
-        resolver: zodResolver(stockSchema as any),
+    } = useForm<StockFormInput, unknown, StockFormData>({
+        resolver: zodResolver(stockSchema),
         defaultValues: stock
             ? {
                   name: stock.name,
@@ -66,21 +66,11 @@ function EditStockPage() {
             <h2 className={formStyles.title}>{stock.ticker} を編集</h2>
 
             {isMFStock && (
-                <div
-                    style={{
-                        marginBottom: '1.5rem',
-                        padding: '1rem',
-                        backgroundColor: '#fef3c7',
-                        border: '1px solid #fcd34d',
-                        borderRadius: '0.5rem',
-                        fontSize: '0.875rem',
-                        color: '#92400e',
-                    }}
-                >
+                <div className={formStyles.notice}>
                     <strong>
                         ℹ この銘柄はMoneyForwardから自動取得されています。
                     </strong>
-                    <p style={{ marginTop: '0.5rem', marginBottom: 0 }}>
+                    <p className={formStyles.noticeText}>
                         ティッカーのみ変更できます。
                         評価額・基準価額・口数・平均取得単価は同期時に上書きされます。
                     </p>

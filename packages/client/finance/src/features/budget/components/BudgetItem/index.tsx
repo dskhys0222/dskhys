@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/features/budget/storage';
 import { useFinanceSyncStore } from '@/features/sync/syncStore';
 import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
+import { DeltaAmountDialog } from './DeltaAmountDialog';
 import { styles } from './styles';
 
 export interface BudgetItemProps {
@@ -20,8 +21,6 @@ export function BudgetItem({ name }: BudgetItemProps) {
     const [dialogMode, setDialogMode] = useState<
         'increase' | 'decrease' | null
     >(null);
-    const [deltaAmountInput, setDeltaAmountInput] = useState('');
-    const inputRef = useRef<HTMLInputElement | null>(null);
     const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
 
     const storageKey = amountStorageKey(name);
@@ -30,49 +29,28 @@ export function BudgetItem({ name }: BudgetItemProps) {
     const lastPullAt = useFinanceSyncStore((s) => s.lastPullAt);
     const markChanged = useSyncTriggerStore((s) => s.markChanged);
 
-    const deltaAmount = useMemo(() => {
-        if (!/^\d+$/.test(deltaAmountInput)) return null;
-        const value = Number(deltaAmountInput);
-        if (!Number.isSafeInteger(value)) return null;
-        return value;
-    }, [deltaAmountInput]);
-
-    const canConfirm = deltaAmount !== null && deltaAmount > 0;
-
     const closeDialog = useCallback(() => {
         setDialogMode(null);
-        setDeltaAmountInput('');
     }, []);
 
-    const confirm = useCallback(() => {
+    const confirm = (deltaAmount: number) => {
         if (!dialogMode) return;
-        if (!canConfirm || deltaAmount === null) return;
 
-        setAmount((prev) => {
-            const nextAmount =
-                dialogMode === 'increase'
-                    ? prev + deltaAmount
-                    : prev - deltaAmount;
+        const nextAmount =
+            dialogMode === 'increase'
+                ? amount + deltaAmount
+                : amount - deltaAmount;
 
-            appendHistoryEntry(historyStorageKey, {
-                kind: dialogMode,
-                delta: deltaAmount,
-                after: nextAmount,
-            });
-
-            markChanged();
-
-            return nextAmount;
+        // 副作用は state の更新関数の外で行う（描画中に他のコンポーネントを更新しないため）
+        appendHistoryEntry(historyStorageKey, {
+            kind: dialogMode,
+            delta: deltaAmount,
+            after: nextAmount,
         });
+        markChanged();
+        setAmount(nextAmount);
         closeDialog();
-    }, [
-        canConfirm,
-        closeDialog,
-        deltaAmount,
-        dialogMode,
-        historyStorageKey,
-        markChanged,
-    ]);
+    };
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: lastPullAt is an intentional re-read trigger after server pull
     useEffect(() => {
@@ -89,22 +67,6 @@ export function BudgetItem({ name }: BudgetItemProps) {
         writeAmountToLocalStorage(storageKey, amount);
         markChanged();
     }, [amount, hasHydratedFromStorage, markChanged, storageKey]);
-
-    useEffect(() => {
-        if (!dialogMode) return;
-
-        inputRef.current?.focus();
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeDialog();
-            }
-        };
-
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [closeDialog, dialogMode]);
 
     return (
         <fieldset aria-label={name} className={styles.container}>
@@ -147,74 +109,12 @@ export function BudgetItem({ name }: BudgetItemProps) {
 
             {dialogMode !== null
                 ? createPortal(
-                      <div className={styles.dialogOverlay}>
-                          <div
-                              role="dialog"
-                              aria-modal="true"
-                              aria-label={
-                                  dialogMode === 'increase' ? '増額' : '減額'
-                              }
-                              className={styles.dialog}
-                          >
-                              <form
-                                  className={styles.form}
-                                  onSubmit={(e) => {
-                                      e.preventDefault();
-                                      confirm();
-                                  }}
-                              >
-                                  <h2 className={styles.dialogTitle}>
-                                      {dialogMode === 'increase'
-                                          ? '増額'
-                                          : '減額'}
-                                  </h2>
-                                  <div className={styles.field}>
-                                      <label
-                                          className={styles.label}
-                                          htmlFor={`${name}-delta-amount`}
-                                      >
-                                          差分金額
-                                      </label>
-                                      <input
-                                          ref={inputRef}
-                                          id={`${name}-delta-amount`}
-                                          name="deltaAmount"
-                                          type="number"
-                                          inputMode="numeric"
-                                          step={1}
-                                          min={1}
-                                          value={deltaAmountInput}
-                                          className={styles.input}
-                                          onChange={(e) =>
-                                              setDeltaAmountInput(
-                                                  e.target.value
-                                              )
-                                          }
-                                      />
-                                  </div>
-                                  <div className={styles.footer}>
-                                      <button
-                                          type="button"
-                                          className={styles.footerButton({
-                                              intent: 'ghost',
-                                          })}
-                                          onClick={closeDialog}
-                                      >
-                                          キャンセル
-                                      </button>
-                                      <button
-                                          type="submit"
-                                          className={styles.footerButton({
-                                              intent: 'primary',
-                                          })}
-                                          disabled={!canConfirm}
-                                      >
-                                          確定
-                                      </button>
-                                  </div>
-                              </form>
-                          </div>
-                      </div>,
+                      <DeltaAmountDialog
+                          name={name}
+                          mode={dialogMode}
+                          onConfirm={confirm}
+                          onCancel={closeDialog}
+                      />,
                       document.body
                   )
                 : null}

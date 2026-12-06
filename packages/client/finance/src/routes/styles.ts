@@ -24,8 +24,49 @@ export const styles = {
     }),
     addItemForm: css({
         display: 'flex',
-        gap: '2',
+        flexDirection: 'column',
+        gap: '1',
         marginBottom: '4',
+    }),
+    addItemRow: css({
+        display: 'flex',
+        gap: '2',
+    }),
+    addItemInput: css({
+        flex: 1,
+        minWidth: 0,
+        paddingInline: '3',
+        paddingBlock: '2',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'gray.300',
+        borderRadius: 'md',
+        backgroundColor: 'white',
+        _focus: {
+            outline: 'none',
+            borderColor: 'blue.500',
+            boxShadow: '0 0 0 1px var(--colors-blue-500)',
+        },
+        _invalid: {
+            borderColor: 'red.500',
+        },
+    }),
+    addItemButton: css({
+        paddingInline: '4',
+        paddingBlock: '2',
+        backgroundColor: 'blue.500',
+        color: 'white',
+        border: 'none',
+        borderRadius: 'md',
+        fontWeight: 'bold',
+        cursor: 'pointer',
+        _hover: {
+            backgroundColor: 'blue.600',
+        },
+    }),
+    addItemError: css({
+        fontSize: 'sm',
+        color: 'red.500',
     }),
     itemWrapperContainer: css({
         position: 'relative',
