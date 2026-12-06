@@ -137,7 +137,11 @@ export const formStyles = {
     }),
     buttons: css({
         position: 'fixed',
-        bottom: 0,
+        // スマホでは画面下部のタブ（高さ 3.5rem + セーフエリア）の上に置き、両方を操作できるようにする
+        bottom: {
+            base: 'calc(3.5rem + env(safe-area-inset-bottom))',
+            md: 0,
+        },
         left: 0,
         right: 0,
         display: 'flex',

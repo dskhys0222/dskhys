@@ -24,6 +24,21 @@
     pnpm install
     ```
 
+### 開発コンテナ（GitHub Codespaces / VS Code Dev Containers）
+
+`.devcontainer/devcontainer.json` に Node.js 24 の開発コンテナを定義している。作成時に pnpm を有効化し、`pnpm install` まで行う。
+
+1. GitHub のリポジトリ画面で「Code」→「Codespaces」から、確認したいブランチの Codespace を作成する（VS Code では「Dev Containers: Reopen in Container」）
+2. ターミナルで Finance クライアントを起動する
+
+    ```bash
+    pnpm finance dev
+    ```
+
+3. 転送されたポート 3000（「Finance (Vite)」）をブラウザで開く。スマホ表示は DevTools のデバイス表示で確認する
+
+ポート 3000 は HTTPS（開発用の自己署名証明書）として転送する設定にしている。
+
 ## ディレクトリ構成
 
 pnpm workspace を利用したモノレポとする。

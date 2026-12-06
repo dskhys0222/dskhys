@@ -32,14 +32,38 @@ const screenReaderInstructions: ScreenReaderInstructions = {
         'スペースキーまたはEnterキーで持ち上げ、矢印キーで移動し、もう一度スペースキーまたはEnterキーで置きます。Escキーで取り消します。',
 };
 
-const announcements: Announcements = {
-    onDragStart: () => '項目を持ち上げました。',
-    onDragOver: ({ over }) =>
-        over ? '項目を移動しています。' : '移動先がありません。',
-    onDragEnd: ({ over }) =>
-        over ? '項目を置きました。' : '移動先がないため元に戻しました。',
-    onDragCancel: () => '並び替えを取り消しました。',
+type DragItem = Parameters<Announcements['onDragStart']>[0]['active'];
+
+/** 読み上げ用の項目名（{@link useSortableItem} の label）。なければ「項目」 */
+const itemLabel = (item: DragItem | null) => {
+    const label = item?.data.current?.label;
+    return typeof label === 'string' && label ? `「${label}」` : '項目';
 };
+
+/**
+ * 並び替えの読み上げ文を作る。移動先は「全件数中の何番目」で伝える
+ * （項目を over の位置へ移すので、over の位置がそのまま移動後の位置になる）
+ */
+export function createAnnouncements(ids: readonly string[]): Announcements {
+    const position = (id: string | number) => {
+        const index = ids.indexOf(String(id));
+        return index === -1 ? '' : `${ids.length}件中${index + 1}番目`;
+    };
+    return {
+        onDragStart: ({ active }) =>
+            `${itemLabel(active)}を持ち上げました。いまは${position(active.id)}です。`,
+        onDragOver: ({ active, over }) =>
+            over
+                ? `${itemLabel(active)}を${position(over.id)}に移動しています。`
+                : `${itemLabel(active)}の移動先がありません。`,
+        onDragEnd: ({ active, over }) =>
+            over
+                ? `${itemLabel(active)}を${position(over.id)}に置きました。`
+                : `${itemLabel(active)}の移動先がないため元に戻しました。`,
+        onDragCancel: ({ active }) =>
+            `${itemLabel(active)}の並び替えを取り消しました。${position(active.id)}のままです。`,
+    };
+}
 
 interface SortableListProps {
     /** 並び順どおりの ID */
@@ -83,7 +107,10 @@ export function SortableList({
             collisionDetection={closestCenter}
             modifiers={layout === 'list' ? [restrictToVerticalAxis] : []}
             onDragEnd={handleDragEnd}
-            accessibility={{ screenReaderInstructions, announcements }}
+            accessibility={{
+                screenReaderInstructions,
+                announcements: createAnnouncements(ids),
+            }}
         >
             <SortableContext
                 items={ids}
@@ -105,7 +132,12 @@ export type DragHandleProps = ReturnType<typeof useSortableItem>['handleProps'];
  * 並び替えの対象として項目を登録する。
  * 返り値の setNodeRef と style を動かす要素（行・カード）に、handleProps を {@link DragHandle} に渡す。
  */
-export function useSortableItem(id: string, disabled = false) {
+export function useSortableItem(
+    id: string,
+    disabled = false,
+    /** 読み上げ用の項目名 */
+    label?: string
+) {
     const {
         attributes,
         listeners,
@@ -114,7 +146,7 @@ export function useSortableItem(id: string, disabled = false) {
         transform,
         transition,
         isDragging,
-    } = useSortable({ id, disabled });
+    } = useSortable({ id, disabled, data: { label } });
 
     const style: CSSProperties = {
         transform: CSS.Translate.toString(transform),
@@ -230,7 +262,8 @@ export function SortableItem({
 }: SortableItemProps) {
     const { setNodeRef, style, isDragging, handleProps } = useSortableItem(
         id,
-        disabled
+        disabled,
+        label
     );
     return children({
         setNodeRef,
