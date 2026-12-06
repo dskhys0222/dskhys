@@ -10,12 +10,14 @@ Playwright を使用して Chromium ブラウザで MoneyForward にアクセス
 - 🔒 セッション管理（初回ログイン時に保存）
 - 🛡️ データ暗号化（AES-256-GCM）
 - 📡 REST API 経由でサーバーに送信
-- ⏰ 定期実行対応（cron / systemd-timer）
+- ⏰ 定期実行対応（cron / systemd-timer / Docker）
 
 ## 必要なもの
 
 - Node.js 20 以降
 - Google Chrome（ログイン・スクレイピングともにインストール済みの Chrome を Playwright から操作します。Playwright 同梱ブラウザのダウンロードは不要）
+
+Docker で動かす場合、実行するマシンに必要なのは Docker だけです（[Docker で動かす](#docker-で動かす) を参照）。
 
 ## インストール
 
@@ -271,6 +273,82 @@ crontab -e
 }
 ```
 
+### Docker で動かす
+
+Node.js や Chrome を直接入れずに、Docker コンテナでスクレイピングを実行できます。画面のない Linux サーバー（Ubuntu Server など）での定期実行に向いています。
+
+- コンテナで実行できるのはスクレイピング（`mf-scraper`）だけです。`mf-scraper login` はブラウザ画面が必要なため、画面のある PC で実行してください
+- Google Chrome の Linux 版は x86_64 (amd64) のみのため、ARM のマシンでは動きません
+
+`docker/` にある `Dockerfile` と `compose.yaml` を使います。
+
+| 項目               | 内容                                                                     |
+| ------------------ | ------------------------------------------------------------------------ |
+| ベースイメージ     | `node:26.14.0-bookworm-slim`（digest で固定）                            |
+| mf-scraper         | ビルド引数 `MF_SCRAPER_VERSION`（既定値 `0.1.0`）のバージョンを npm から |
+| ブラウザ           | Google Chrome（ビルド時点の最新版）                                      |
+| 実行ユーザー       | `node`（UID 1000）                                                       |
+| 設定・セッション   | ホストの `./config` をコンテナの `~/.config/mf-scraper` にマウント       |
+
+#### 1. ファイルを用意
+
+```bash
+git clone --depth 1 https://github.com/dskhys0222/dskhys.git /tmp/dskhys
+cp -r /tmp/dskhys/packages/client/mf-scraper/docker ~/mf-scraper
+rm -rf /tmp/dskhys
+mkdir -p ~/mf-scraper/config
+```
+
+#### 2. 設定ファイルとセッション情報を配置
+
+- `~/mf-scraper/config/config.json` を作成（内容は [設定ファイルを作成](#1-設定ファイルを作成) と同じ）
+- 画面のある PC で `mf-scraper login` を実行し、できた `~/.config/mf-scraper/auth.json` を `~/mf-scraper/config/auth.json` にコピー
+
+```bash
+# 画面のある PC から
+scp ~/.config/mf-scraper/auth.json USER@SERVER:~/mf-scraper/config/auth.json
+```
+
+```bash
+# サーバーで
+chmod 700 ~/mf-scraper/config
+chmod 600 ~/mf-scraper/config/*.json
+```
+
+コンテナは UID 1000 で動きます。`id -u` が `1000` でない場合は、`sudo chown -R 1000:1000 ~/mf-scraper/config` で所有者を合わせてください。
+
+#### 3. ビルドして実行
+
+```bash
+cd ~/mf-scraper
+docker compose build
+docker compose run --rm mf-scraper
+```
+
+`=== 処理完了 ===` と表示されれば成功です。
+
+#### 4. cron で定期実行
+
+`docker` コマンドを sudo なしで使えるようにしておきます（反映には再ログインが必要）。
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+`crontab -e` で次を追加します（毎日午前 3 時、ログは `~/mf-scraper/scraper.log`）。
+
+```txt
+0 3 * * * cd $HOME/mf-scraper && /usr/bin/docker compose run --rm mf-scraper >> $HOME/mf-scraper/scraper.log 2>&1
+```
+
+cron の時刻はホストのタイムゾーンで解釈されます。日本時間にするには `sudo timedatectl set-timezone Asia/Tokyo` を実行します。
+
+#### 5. 運用
+
+- **セッション期限切れ**: 画面のある PC で `mf-scraper login` をやり直し、`auth.json` を `~/mf-scraper/config/` に上書きコピーします（イメージの再ビルドは不要）
+- **mf-scraper の更新**: `Dockerfile` の `MF_SCRAPER_VERSION` を書き換えて `docker compose build` を実行します
+- **Node.js / Chrome の更新**: `docker compose build --no-cache` で作り直します（Node.js を上げるときは `FROM` のタグと digest も書き換える）
+
 ## トラブルシューティング
 
 ### コマンドが見つからない
@@ -367,6 +445,9 @@ MoneyForward のセッションは一定期間で期限切れになります。
 
 ```txt
 packages/client/mf-scraper/
+├── docker/
+│   ├── Dockerfile        # 定期実行用コンテナ（npm 公開版をインストール）
+│   └── compose.yaml
 ├── src/
 │   ├── index.ts          # CLI エントリポイント（サブコマンドの振り分け）
 │   ├── login.ts          # ログイン処理
