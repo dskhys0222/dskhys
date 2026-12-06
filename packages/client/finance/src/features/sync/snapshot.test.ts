@@ -38,8 +38,6 @@ const snapshotWith = (budget: Partial<FinanceSnapshot['budget']>) =>
         portfolio: {
             stocks: [],
             customAggregations: [],
-            settings: { version: '2.0.0' },
-            mfMappings: [],
         },
         exportedAt: '2026-12-01T00:00:00.000Z',
     }) satisfies FinanceSnapshot;

@@ -4,23 +4,30 @@
 
 ## 同期対象
 
-| 区分           | データ                           | 保存場所（クライアント）                                     |
-| -------------- | -------------------------------- | ------------------------------------------------------------ |
-| 家計簿         | 予算項目                         | `budget-store`                                               |
-| 家計簿         | 予算の残高                       | `budget:amount:<予算項目名>`                                 |
-| 家計簿         | 予算の増減履歴                   | `budget:history:<予算項目名>`                                |
-| 家計簿         | 支出・収入                       | `expense-store` / `income-store`                             |
-| 家計簿         | サブスク（契約中・候補）         | `active-subscription-store` / `subscription-candidate-store` |
-| ポートフォリオ | 銘柄                             | `portfolio-stocks`                                           |
-| ポートフォリオ | カスタム集計                     | `portfolio-custom-aggregations`                              |
-| ポートフォリオ | 設定                             | `portfolio-settings`                                         |
-| ポートフォリオ | マネーフォワード連携のマッピング | `portfolio-mf-mappings`                                      |
+| 区分           | データ                   | 保存場所（クライアント）                                     |
+| -------------- | ------------------------ | ------------------------------------------------------------ |
+| 家計簿         | 予算項目                 | `budget-store`                                               |
+| 家計簿         | 予算の残高               | `budget:amount:<予算項目名>`                                 |
+| 家計簿         | 予算の増減履歴           | `budget:history:<予算項目名>`                                |
+| 家計簿         | 支出・収入               | `expense-store` / `income-store`                             |
+| 家計簿         | サブスク（契約中・候補） | `active-subscription-store` / `subscription-candidate-store` |
+| ポートフォリオ | 銘柄                     | `portfolio-stocks`                                           |
+| ポートフォリオ | カスタム集計             | `portfolio-custom-aggregations`                              |
 
 残高・履歴のキーには専用の接頭辞を付け、予算項目名がほかのキー（別の項目の履歴キーや `budget-store` など）と重ならないようにしている。
 以前は残高を予算項目名そのものをキーに保存していたため、起動時に一度だけ `budget:amount:<予算項目名>` へ移す（移行済みは `budget:amount-keys-migrated` に記録する）。
 旧キーの値が整数でないもの（衝突して履歴やストアの JSON が入っているもの）は残高とみなさず、ストアのキーや `budget:` で始まる旧キーは消さない。
 
-同期しないもの: API URL・暗号化キー・ログイン状態（端末ごとの設定）、マネーフォワードの取得データ（mf-scraper がサーバーに直接保存する）。
+同期対象は `packages/client/finance/src/features/sync/snapshot.ts` の `budgetTargets` / `portfolioTargets` に 1 項目ずつ定義する。収集・反映・正規化・空判定はこの定義から作るので、同期対象を増減するときはここだけを変える。
+
+同期しないもの:
+
+- API URL・暗号化キー・ログイン状態（端末ごとの設定）
+- マネーフォワードの取得データ（mf-scraper がサーバーに直接保存する）
+- ポートフォリオの設定（`portfolio-settings`）: 中身はデータ形式のバージョンだけで、ユーザーのデータではない
+- マネーフォワード連携のマッピング（`portfolio-mf-mappings`）: 作成・編集する画面がなく、MF 同期でも使っていない
+
+以前のスナップショットに残っている設定・マッピングは読み捨て、この端末の値は変えない。
 
 ## API
 
@@ -39,8 +46,8 @@
 ```ts
 {
   version: 2,
-  budget: { items, amounts, histories, expenses, incomes, activeSubscriptions, subscriptionCandidates },
-  portfolio: { stocks, customAggregations, settings, mfMappings },
+  budget: { amounts, histories, items, expenses, incomes, activeSubscriptions, subscriptionCandidates },
+  portfolio: { stocks, customAggregations },
   exportedAt: string,
 }
 ```
