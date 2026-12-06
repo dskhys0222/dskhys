@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { amountStorageKey, historyStorageKey } from '@/features/budget/storage';
 import { useBudgetStore } from '@/features/budget/store/budgetStore';
+import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import {
     applySnapshot,
     collectSnapshot,
@@ -87,5 +88,42 @@ describe('snapshot budget keys', () => {
 
         expect(localStorage.getItem(amountStorageKey('食費'))).toBeNull();
         expect(localStorage.getItem(historyStorageKey('食費'))).toBeNull();
+    });
+});
+
+describe('snapshot manual order', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        useBudgetStore.setState({ items: [] });
+        useSyncTriggerStore.setState({ dataVersion: 0 });
+    });
+
+    it('should sync the order after reordering items by drag and drop', () => {
+        useBudgetStore.setState({
+            items: [
+                { id: 'a', name: '食費' },
+                { id: 'b', name: '日用品' },
+                { id: 'c', name: '交際費' },
+            ],
+        });
+
+        useBudgetStore.getState().reorderItems('c', 'a');
+
+        expect(useSyncTriggerStore.getState().dataVersion).toBe(1);
+        const collected = collectSnapshot();
+        expect(collected.budget.items.map((item) => item.id)).toEqual([
+            'c',
+            'a',
+            'b',
+        ]);
+
+        // 別の端末で反映すると同じ順になる
+        useBudgetStore.setState({ items: [] });
+        applySnapshot(collected);
+        expect(useBudgetStore.getState().items.map((item) => item.id)).toEqual([
+            'c',
+            'a',
+            'b',
+        ]);
     });
 });

@@ -1,5 +1,35 @@
 import { css } from '../../../styled-system/css';
 
+const tabBase = {
+    textDecoration: 'none',
+    padding: '0.5rem 0.75rem',
+    whiteSpace: 'nowrap',
+    borderRadius: 'md',
+    fontSize: 'sm',
+    fontWeight: 'bold',
+    transition: 'background 0.2s',
+} as const;
+
+const iconLinkBase = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '10',
+    height: '10',
+    flexShrink: 0,
+    borderRadius: 'full',
+    transition: 'background 0.2s',
+} as const;
+
+const bottomTabBase = {
+    flex: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '14',
+    transition: 'color 0.2s',
+} as const;
+
 export const styles = {
     header: css({
         position: 'sticky',
@@ -14,46 +44,68 @@ export const styles = {
         maxWidth: '4xl',
         marginInline: 'auto',
         paddingInline: { base: '4', md: '6' },
-        paddingBlock: '4',
+        paddingBlock: { base: '2', md: '4' },
         display: 'flex',
-        flexWrap: 'wrap',
         alignItems: 'center',
-        justifyContent: 'space-between',
         gap: '2',
-    }),
-    nav: css({
-        display: 'flex',
-        gap: '1',
-        overflowX: 'auto',
     }),
     title: css({
         fontSize: 'lg',
         fontWeight: 'bold',
         color: 'gray.900',
         letterSpacing: 'tight',
+        // スマホではタブがないので、設定を右端に寄せる
+        marginRight: 'auto',
+    }),
+    /** PC・タブレット用のタブ。スマホでは下部のタブを使う */
+    nav: css({
+        display: { base: 'none', md: 'flex' },
+        gap: '1',
+        overflowX: 'auto',
     }),
     tab: css({
+        ...tabBase,
         color: 'gray.700',
-        textDecoration: 'none',
-        padding: '0.5rem 0.75rem',
-        whiteSpace: 'nowrap',
-        borderRadius: 'md',
-        fontSize: 'sm',
-        fontWeight: 'bold',
-        transition: 'background 0.2s',
         _hover: {
             background: 'gray.100',
         },
     }),
     activeTab: css({
+        ...tabBase,
         background: 'blue.100',
         color: 'blue.700',
-        textDecoration: 'none',
-        padding: '0.5rem 0.75rem',
-        whiteSpace: 'nowrap',
-        borderRadius: 'md',
-        fontSize: 'sm',
-        fontWeight: 'bold',
-        transition: 'background 0.2s',
+    }),
+    settingsLink: css({
+        ...iconLinkBase,
+        color: 'gray.600',
+        _hover: {
+            background: 'gray.100',
+        },
+    }),
+    activeSettingsLink: css({
+        ...iconLinkBase,
+        background: 'blue.100',
+        color: 'blue.700',
+    }),
+    /** スマホ用の下部タブ（アイコンのみ） */
+    bottomNav: css({
+        display: { base: 'flex', md: 'none' },
+        position: 'fixed',
+        insetInline: 0,
+        bottom: 0,
+        zIndex: 10,
+        backgroundColor: 'white',
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
+        borderTopColor: 'gray.200',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+    }),
+    bottomTab: css({
+        ...bottomTabBase,
+        color: 'gray.500',
+    }),
+    activeBottomTab: css({
+        ...bottomTabBase,
+        color: 'blue.600',
     }),
 } as const;

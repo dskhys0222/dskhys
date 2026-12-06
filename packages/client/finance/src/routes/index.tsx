@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { SortableItem, SortableList } from '@/components/Sortable';
 import {
     BudgetItem,
     readAmountFromLocalStorage,
@@ -42,6 +43,9 @@ function App() {
     }, 0);
     const removeBudgetItem = useBudgetStore(
         (state: BudgetStore) => state.removeItem
+    );
+    const reorderBudgetItems = useBudgetStore(
+        (state: BudgetStore) => state.reorderItems
     );
 
     const {
@@ -153,57 +157,84 @@ function App() {
                 )}
             </form>
 
-            {/* ホーム画面のリンク削除。既存の「モノ」「コト」管理のみ表示 */}
-            {budgetItems.map((item: { id: string; name: string }) => (
-                <div
-                    key={item.id}
-                    className={
-                        isTouch
-                            ? styles.itemWrapperContainer
-                            : styles.itemWrapperDesktop
-                    }
-                >
-                    {isTouch && (
-                        <>
-                            <div className={styles.deleteBackground}>🗑️</div>
-                            <div
-                                className={styles.itemWrapper}
-                                onTouchStart={(e) =>
-                                    handleTouchStart(item.id, e)
-                                }
-                                onTouchMove={handleTouchMove}
-                                onTouchEnd={(e) =>
-                                    handleTouchEnd(e, item.id, item.name)
-                                }
-                                style={{
-                                    transform:
-                                        swipingId === item.id
-                                            ? `translateX(${swipeOffset}px)`
-                                            : 'translateX(0)',
-                                    transition:
-                                        swipingId === item.id
-                                            ? 'none'
-                                            : 'transform 0.3s ease',
-                                }}
-                            >
-                                <BudgetItem name={item.name} />
-                            </div>
-                        </>
-                    )}
-                    {!isTouch && (
-                        <div className={styles.itemWrapperPcContainer}>
-                            <BudgetItem name={item.name} />
-                            <button
-                                type="button"
-                                onClick={() => handleDelete(item.id, item.name)}
-                                className={styles.deleteButton}
-                            >
-                                削除
-                            </button>
-                        </div>
-                    )}
-                </div>
-            ))}
+            <SortableList
+                ids={budgetItems.map((item) => item.id)}
+                onReorder={reorderBudgetItems}
+            >
+                {budgetItems.map((item) => (
+                    <SortableItem
+                        key={item.id}
+                        id={item.id}
+                        label={item.name}
+                        handleClassName={styles.dragHandle}
+                    >
+                        {({ setNodeRef, style, handle }) =>
+                            isTouch ? (
+                                <div
+                                    ref={setNodeRef}
+                                    style={style}
+                                    className={styles.itemWrapperContainer}
+                                >
+                                    <div className={styles.deleteBackground}>
+                                        🗑️
+                                    </div>
+                                    <div
+                                        className={styles.itemWrapper}
+                                        onTouchStart={(e) =>
+                                            handleTouchStart(item.id, e)
+                                        }
+                                        onTouchMove={handleTouchMove}
+                                        onTouchEnd={(e) =>
+                                            handleTouchEnd(
+                                                e,
+                                                item.id,
+                                                item.name
+                                            )
+                                        }
+                                        style={{
+                                            transform:
+                                                swipingId === item.id
+                                                    ? `translateX(${swipeOffset}px)`
+                                                    : 'translateX(0)',
+                                            transition:
+                                                swipingId === item.id
+                                                    ? 'none'
+                                                    : 'transform 0.3s ease',
+                                        }}
+                                    >
+                                        {handle}
+                                        <BudgetItem name={item.name} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div
+                                    ref={setNodeRef}
+                                    style={style}
+                                    className={styles.itemWrapperDesktop}
+                                >
+                                    <div
+                                        className={
+                                            styles.itemWrapperPcContainer
+                                        }
+                                    >
+                                        {handle}
+                                        <BudgetItem name={item.name} />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleDelete(item.id, item.name)
+                                            }
+                                            className={styles.deleteButton}
+                                        >
+                                            削除
+                                        </button>
+                                    </div>
+                                </div>
+                            )
+                        }
+                    </SortableItem>
+                ))}
+            </SortableList>
         </div>
     );
 }

@@ -62,6 +62,11 @@ export const summaryStyles = {
         flexDirection: 'column',
         gap: '0.25rem',
     }),
+    dragHandle: css({
+        alignSelf: 'flex-end',
+        backgroundColor: 'white',
+        boxShadow: 'sm',
+    }),
     deleteButton: css({
         padding: '0.25rem 0.5rem',
         backgroundColor: 'red.100',

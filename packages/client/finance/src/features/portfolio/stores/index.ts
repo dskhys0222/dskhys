@@ -17,6 +17,7 @@ import { apiFetch } from '@/shared/api';
 import { useAuthStore } from '@/shared/authStore';
 import { decryptJson } from '@/shared/crypto';
 import { getUsableEncryptionKey } from '@/shared/encryptionKeyStore';
+import { moveItem } from '@/shared/reorder';
 
 const STORAGE_KEY = 'portfolio-stocks';
 
@@ -25,6 +26,8 @@ interface StocksStore {
     addStock: (stock: Omit<Stock, 'id' | 'createdAt' | 'updatedAt'>) => void;
     updateStock: (id: string, updates: Partial<Stock>) => void;
     deleteStock: (id: string) => void;
+    /** activeId の銘柄を overId の銘柄の位置へ移す（手動の並び順） */
+    reorderStocks: (activeId: string, overId: string) => void;
     loadStocks: () => void;
     saveStocks: () => void;
 }
@@ -68,6 +71,15 @@ export const useStocksStore = create<StocksStore>((set, get) => ({
     deleteStock: (id) => {
         set((state) => ({
             stocks: state.stocks.filter((stock) => stock.id !== id),
+        }));
+
+        useSyncTriggerStore.getState().markChanged();
+        get().saveStocks();
+    },
+
+    reorderStocks: (activeId, overId) => {
+        set((state) => ({
+            stocks: moveItem(state.stocks, activeId, overId),
         }));
 
         useSyncTriggerStore.getState().markChanged();
@@ -126,6 +138,8 @@ interface CustomAggregationsStore {
         updates: Partial<Omit<CustomAggregation, 'id' | 'createdAt'>>
     ) => void;
     deleteCustomAggregation: (id: string) => void;
+    /** activeId の集計を overId の集計の位置へ移す */
+    reorderCustomAggregations: (activeId: string, overId: string) => void;
     loadCustomAggregations: () => void;
     saveCustomAggregations: () => void;
 }
@@ -174,6 +188,19 @@ export const useCustomAggregationsStore = create<CustomAggregationsStore>(
             set((state) => ({
                 customAggregations: state.customAggregations.filter(
                     (a) => a.id !== id
+                ),
+            }));
+
+            useSyncTriggerStore.getState().markChanged();
+            get().saveCustomAggregations();
+        },
+
+        reorderCustomAggregations: (activeId, overId) => {
+            set((state) => ({
+                customAggregations: moveItem(
+                    state.customAggregations,
+                    activeId,
+                    overId
                 ),
             }));
 

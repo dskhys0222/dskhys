@@ -146,6 +146,26 @@ export const indexStyles = {
         color: 'gray.400',
         fontSize: 'xs',
     }),
+    sortableCard: css({
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '0.25rem',
+        '& > :last-child': {
+            flex: 1,
+            minWidth: 0,
+        },
+    }),
+    handleCell: css({
+        width: '1px',
+        paddingInline: '0.25rem',
+    }),
+    draggingRow: css({
+        backgroundColor: 'white',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+    }),
+    visuallyHidden: css({
+        srOnly: true,
+    }),
     swipeContainer: css({
         position: 'relative',
         overflow: 'hidden',

@@ -224,3 +224,33 @@ describe('stores', () => {
         });
     });
 });
+
+describe('reorder', () => {
+    const makeStock = (id: string): Stock => ({
+        id,
+        source: 'manual',
+        name: id,
+        ticker: id,
+        value: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    it('should move the stock and save the new order', () => {
+        useStocksStore.setState({
+            stocks: [makeStock('a'), makeStock('b'), makeStock('c')],
+        });
+
+        useStocksStore.getState().reorderStocks('a', 'c');
+
+        expect(useStocksStore.getState().stocks.map((s) => s.id)).toEqual([
+            'b',
+            'c',
+            'a',
+        ]);
+        const saved = JSON.parse(
+            localStorage.getItem('portfolio-stocks') ?? '[]'
+        ) as Stock[];
+        expect(saved.map((s) => s.id)).toEqual(['b', 'c', 'a']);
+    });
+});

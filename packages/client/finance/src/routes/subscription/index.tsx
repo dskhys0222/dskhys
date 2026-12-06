@@ -20,6 +20,9 @@ export default function SubscriptionPage() {
     const addActiveSubItem = useActiveSubscriptionStore(
         (state) => state.addItem
     );
+    const reorderActiveSubItems = useActiveSubscriptionStore(
+        (state) => state.reorderItems
+    );
 
     const candidateSubItems = useSubscriptionCandidateStore(
         (state) => state.items
@@ -29,6 +32,9 @@ export default function SubscriptionPage() {
     );
     const addCandidateSubItem = useSubscriptionCandidateStore(
         (state) => state.addItem
+    );
+    const reorderCandidateSubItems = useSubscriptionCandidateStore(
+        (state) => state.reorderItems
     );
 
     const handleMoveToCandidate = (id: string) => {
@@ -65,6 +71,7 @@ export default function SubscriptionPage() {
                 categories={SUBSCRIPTION_CATEGORIES}
                 onAdd={() => navigate({ to: '/subscription/add' })}
                 onRemove={removeActiveSubItem}
+                onReorder={reorderActiveSubItems}
                 onMove={handleMoveToCandidate}
                 moveButtonLabel="候補へ"
             />
@@ -74,6 +81,7 @@ export default function SubscriptionPage() {
                 categories={SUBSCRIPTION_CATEGORIES}
                 onAdd={() => navigate({ to: '/subscription/add' })}
                 onRemove={removeCandidateSubItem}
+                onReorder={reorderCandidateSubItems}
                 onMove={handleMoveToActive}
                 moveButtonLabel="契約へ"
             />
