@@ -11,6 +11,7 @@
  */
 
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { ApiClient } from './api.js';
 import { getAuthFilePath, loadConfig } from './config.js';
 import { encrypt } from './encrypt.js';
@@ -21,6 +22,15 @@ import {
     launchBrowser,
     scrapePortfolio,
 } from './scraper.js';
+
+// dist/index.js からも src/index.ts からも、パッケージ直下の package.json を読む
+const { version } = createRequire(import.meta.url)('../package.json') as {
+    version: string;
+};
+
+const printVersion = (): void => {
+    console.log(`mf-scraper ${version}`);
+};
 
 const printHelp = (): void => {
     console.log(`
@@ -58,9 +68,8 @@ APIサーバーに送信するバッチアプリケーション
   セッションが期限切れの場合:
   mf-scraper login
 
-  Playwright ブラウザをリセット:
-  rm -rf ~/.cache/ms-playwright
-  mf-scraper
+  ブラウザが起動しない場合:
+  Google Chrome がインストールされているか確認してください。
 `);
 };
 
@@ -148,6 +157,10 @@ const main = async (): Promise<void> => {
         case '-h':
         case 'help':
             printHelp();
+            break;
+        case '--version':
+        case '-v':
+            printVersion();
             break;
         case undefined:
             // デフォルト: スクレイピング実行

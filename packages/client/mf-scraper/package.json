@@ -1,20 +1,36 @@
 {
     "name": "@dskhys/mf-scraper",
-    "version": "0.0.1",
-    "description": "MoneyForward portfolio scraper",
+    "version": "0.1.0",
+    "description": "MoneyForward のポートフォリオを取得し、暗号化して dskhys API に送る CLI",
     "license": "ISC",
     "author": "",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dskhys0222/dskhys.git",
+        "directory": "packages/client/mf-scraper"
+    },
     "type": "module",
-    "main": "dist/index.js",
     "bin": {
         "mf-scraper": "dist/index.js"
     },
+    "files": [
+        "dist"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
     "scripts": {
-        "build": "tsc",
-        "login": "tsx src/login.ts",
+        "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+        "build": "pnpm clean && tsc -p tsconfig.build.json",
+        "login": "tsx src/index.ts login",
         "start": "tsx src/index.ts",
         "test": "vitest run",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "prepublishOnly": "pnpm build"
     },
     "dependencies": {
         "playwright": "^1.65.1"

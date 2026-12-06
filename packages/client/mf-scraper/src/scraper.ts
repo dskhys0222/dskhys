@@ -52,7 +52,7 @@ export const createContextWithSession = async (
     if (!hasAuthFile()) {
         throw new Error(
             'セッションファイルが見つかりません。\n' +
-                '先に `pnpm login` を実行してログインしてください。'
+                '先に `mf-scraper login` を実行してログインしてください。'
         );
     }
 

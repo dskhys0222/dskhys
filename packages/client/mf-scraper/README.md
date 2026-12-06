@@ -12,6 +12,11 @@ Playwright を使用して Chromium ブラウザで MoneyForward にアクセス
 - 📡 REST API 経由でサーバーに送信
 - ⏰ 定期実行対応（cron / systemd-timer）
 
+## 必要なもの
+
+- Node.js 20 以降
+- Google Chrome（ログイン・スクレイピングともにインストール済みの Chrome を Playwright から操作します。Playwright 同梱ブラウザのダウンロードは不要）
+
 ## インストール
 
 ### npm グローバルインストール
@@ -30,7 +35,7 @@ pnpm add -g @dskhys/mf-scraper
 
 ```bash
 # リポジトリをクローン
-git clone https://github.com/dskhys/dskhys.git
+git clone https://github.com/dskhys0222/dskhys.git
 cd dskhys/packages/client/mf-scraper
 
 # 依存関係をインストール
@@ -56,13 +61,13 @@ pnpm link --global
 
 ```json
 {
-    "encryptionKey": "Base64エンコードされた32バイトのキー",
+    "encryptionKey": "64文字の16進数（32バイト）のキー",
     "apiUrl": "https://api.example.com",
-    "apiKey": "ポートフォリオ画面の設定で発行した API キー"
+    "apiKey": "Finance の設定画面で発行した API キー"
 }
 ```
 
-`apiKey` は、ポートフォリオ画面の **設定 → マネーフォワード同期 → mf-scraper 用 API キー** で発行します（パスキーでログインした状態で操作）。このキーで呼べるのはポートフォリオデータのアップロードだけです。以前の `apiUsername` / `apiPassword` は使えなくなりました。
+`apiKey` は、Finance（`https://finance.<domain>`）の **設定 → ポートフォリオ → マネーフォワード同期 → mf-scraper 用 API キー** で発行します（パスキーでログインした状態で操作）。このキーで呼べるのはポートフォリオデータのアップロードだけです。以前の `apiUsername` / `apiPassword` は使えなくなりました。
 
 **ファイル権限の設定（Linux/macOS）:**
 
@@ -90,8 +95,6 @@ mf-scraper login
 mf-scraper
 ```
 
-初回実行時は Playwright がブラウザをダウンロードします（1-5 分）。
-
 ## 使用方法
 
 ### コマンド一覧
@@ -100,7 +103,7 @@ mf-scraper
 mf-scraper                 # ポートフォリオをスクレイピング（デフォルト）
 mf-scraper login           # MoneyForward にログイン
 mf-scraper --help          # ヘルプを表示
-mf-scraper --version       # バージョン情報を表示
+mf-scraper --version       # バージョンを表示
 ```
 
 ### スクレイピング実行
@@ -136,7 +139,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/home/YOUR_USERNAME/.npm/_npx/mf-scraper/bin/mf-scraper.js
+ExecStart=/home/YOUR_USERNAME/.npm-global/bin/mf-scraper
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=mf-scraper
@@ -144,14 +147,12 @@ SyslogIdentifier=mf-scraper
 
 **注意:**
 
-- `YOUR_USERNAME` を自分のユーザー名に置き換え
-- npm グローバルインストール先を確認：`npm bin -g`
+- `ExecStart` は `command -v mf-scraper` で表示されるパスに置き換え
 
 または、以下で npm の bin パスを自動で取得：
 
 ```bash
-npm_bin=$(npm bin -g)
-sed "s|ExecStart=.*|ExecStart=$npm_bin/mf-scraper|" ~/.config/systemd/user/mf-scraper.service
+sed -i "s|ExecStart=.*|ExecStart=$(command -v mf-scraper)|" ~/.config/systemd/user/mf-scraper.service
 ```
 
 #### 2. タイマーファイルを作成
@@ -275,8 +276,8 @@ crontab -e
 ### コマンドが見つからない
 
 ```bash
-# npm の bin ディレクトリを確認
-npm bin -g
+# npm のグローバル bin ディレクトリを確認
+echo "$(npm prefix -g)/bin"
 
 # PATH に含まれているか確認
 echo $PATH | grep -o '[^:]*npm[^:]*'
@@ -286,21 +287,16 @@ echo $PATH | grep -o '[^:]*npm[^:]*'
 
 ```bash
 # ~/.bashrc または ~/.zshrc に追加
-export PATH="$(npm bin -g):$PATH"
+export PATH="$(npm prefix -g)/bin:$PATH"
 
 # 再度ログインするか、以下で再読み込み
 source ~/.bashrc  # または source ~/.zshrc
 ```
 
-### ブラウザのダウンロード失敗
+### ブラウザが起動しない
 
-```bash
-# Playwright キャッシュをクリア
-rm -rf ~/.cache/ms-playwright
-
-# 再度実行
-mf-scraper
-```
+`Chromium distribution 'chrome' is not found` などと表示される場合は、Google Chrome をインストールしてください。
+mf-scraper は Playwright 同梱のブラウザではなく、インストール済みの Google Chrome を使います。
 
 ### セッションが期限切れ
 
@@ -314,9 +310,8 @@ mf-scraper login
 **サービスファイルの ExecStart パスが間違っている:**
 
 ```bash
-# 実際の npm の bin パスを確認
-npm bin -g
-# 例: /home/user/.npm/_npx/mf-scraper
+# 実際のパスを確認
+command -v mf-scraper
 
 # サービスファイルを更新
 nano ~/.config/systemd/user/mf-scraper.service
@@ -350,10 +345,10 @@ chmod 600 ~/.config/mf-scraper/auth.json
 chmod 700 ~/.config/mf-scraper
 ```
 
-### API パスワードの管理
+### API キーの管理
 
-- 設定ファイルのパスワードは定期的に変更
-- API トークンベースの認証への移行を検討
+- API キーで呼べるのはポートフォリオデータのアップロードだけ
+- 漏えいが疑われるときは Finance の設定画面で削除し、発行し直す
 
 ### セッションの有効期限
 
@@ -373,82 +368,54 @@ MoneyForward のセッションは一定期間で期限切れになります。
 ```txt
 packages/client/mf-scraper/
 ├── src/
-│   ├── index.ts          # メインエントリポイント
+│   ├── index.ts          # CLI エントリポイント（サブコマンドの振り分け）
 │   ├── login.ts          # ログイン処理
 │   ├── scraper.ts        # スクレイピング処理
 │   ├── api.ts            # API クライアント
 │   ├── config.ts         # 設定ファイル管理
-│   ├── encrypt.ts        # 暗号化処理
-│   └── version.ts        # バージョン情報（ビルド時に自動生成）
-├── scripts/
-│   └── generate-version.js  # ビルド時のバージョン自動生成スクリプト
+│   └── encrypt.ts        # 暗号化処理
 ├── package.json
-├── tsconfig.json
-├── vitest.config.ts
-└── README.md
-```
-
-### バージョン管理
-
-バージョンは自動採番されます。手動更新は不要です。
-
-**ビルド時に自動生成される流れ:**
-
-```txt
-1. pnpm build を実行
-   ↓
-2. prebuild スクリプト実行
-   - git rev-parse --short HEAD でコミットハッシュを取得
-   - src/version.ts を自動生成
-   ↓
-3. TypeScript をコンパイル
-   - dist/version.js が生成される
-   ↓
-4. mf-scraper --version で表示
-   mf-scraper 0.0.0+git.6d898ff
-     ↑コミットハッシュが含まれる
-```
-
-**バージョン形式:**
-
-```txt
-0.0.0+git.{7文字のコミットハッシュ}
-```
-
-例:
-
-- `0.0.0+git.6d898ff`
-- `0.0.0+git.abc1234`
-
-**バージョン確認:**
-
-```bash
-# ビルド後
-mf-scraper --version
-# mf-scraper 0.0.0+git.6d898ff
-
-# または npm info で確認
-npm info @dskhys/mf-scraper
+├── tsconfig.json         # 型チェック用（テストを含む）
+├── tsconfig.build.json   # 公開用ビルド（テストを除く）
+└── vitest.config.ts
 ```
 
 ### ビルド
 
 ```bash
+pnpm mf-scraper build
+```
+
+`dist/` を作り直して TypeScript をコンパイルします。npm に公開されるのは `dist/` と `README.md`、`package.json` だけです。
+
+### リリース
+
+1. `packages/client/mf-scraper/package.json` の `version` を上げる（[SemVer](https://semver.org/lang/ja/)。0.x の間は互換性のない変更でマイナーを上げる）
+2. PR を main にマージする
+3. `Publish mf-scraper` ワークフロー（`.github/workflows/publish.yaml`）が、そのバージョンが npm に未公開なら次を行う
+    - lint・型チェック・テスト・ビルド
+    - `npm publish`（provenance 付き）
+    - タグ `mf-scraper-v<version>` と GitHub Release の作成
+
+version を変えずにマージした場合は何もしません。手動で再実行したいときは Actions から `workflow_dispatch` で起動できます。
+
+公開前に中身を確認するには:
+
+```bash
+cd packages/client/mf-scraper
 pnpm build
+npm pack --dry-run
 ```
 
-実行内容:
+#### npm 側の初期設定（初回のみ）
 
-1. `scripts/generate-version.js` でコミットハッシュから version.ts を自動生成
-2. TypeScript を JavaScript にコンパイル（`dist/` に出力）
+npm の Trusted Publishing（OIDC）で公開するため、トークンのシークレットは不要です。
+npmjs.com の `@dskhys/mf-scraper` → Settings → Trusted Publisher で次を登録してください。
 
-**ビルド時の出力例:**
-
-```txt
-✓ Version generated: 0.0.0+git.6d898ff
-  Git Hash: 6d898ff
-  Build Date: 2026-01-13T22:50:45.159Z
-```
+- Publisher: GitHub Actions
+- Organization or user: `dskhys0222`
+- Repository: `dskhys`
+- Workflow filename: `publish.yaml`
 
 ### テスト
 
