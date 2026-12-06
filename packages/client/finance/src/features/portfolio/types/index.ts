@@ -104,12 +104,6 @@ export interface StockMapping {
     updatedAt: string;
 }
 
-/** MF同期設定 */
-export interface MFSyncConfig {
-    apiUrl: string;
-    encryptionKey: string;
-}
-
 /** バックエンド同期用スナップショット */
 export interface PortfolioSnapshot {
     version: '1.0';

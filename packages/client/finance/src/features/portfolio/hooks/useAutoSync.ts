@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { useMFDataStore } from '@/features/portfolio/stores';
 import { useAutoSyncTriggerStore } from '@/features/portfolio/stores/useAutoSyncTriggerStore';
 import { usePortfolioSyncStore } from '@/features/portfolio/stores/usePortfolioSyncStore';
 import { useAuthStore } from '@/shared/authStore';
+import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 
 const DEBOUNCE_MS = 2000;
 
@@ -16,11 +16,10 @@ let autoSyncScheduledVersion: string | null = null;
 export function useAutoSync(): void {
     const dataVersion = useAutoSyncTriggerStore((s) => s.dataVersion);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-    const encryptionKey = useMFDataStore((s) => s.encryptionKey);
     const push = usePortfolioSyncStore((s) => s.push);
     const isSyncing = usePortfolioSyncStore((s) => s.isSyncing);
 
-    const hasKey = encryptionKey !== '';
+    const hasKey = useHasEncryptionKey();
 
     const hasMountedRef = useRef(false);
 

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useBudgetSyncStore } from '@/features/budget/store/budgetSyncStore';
 import { getAuthClient, useAuthStore } from '@/shared/authStore';
+import { generateEncryptionKey, isValidEncryptionKey } from '@/shared/crypto';
+import {
+    useEncryptionKeyStore,
+    useHasEncryptionKey,
+} from '@/shared/encryptionKeyStore';
 import { css } from '../../../styled-system/css';
 
 interface PasskeyItem {
@@ -154,6 +159,8 @@ export function AccountSettings() {
                 </div>
             </div>
 
+            <EncryptionKeySettings />
+
             {/* ログイン / パスキー */}
             <div className={styles.section}>
                 <div className={styles.sectionTitle}>認証</div>
@@ -164,18 +171,17 @@ export function AccountSettings() {
 }
 
 /**
- * 家計簿データの暗号化キーとサーバー同期
+ * 家計簿データのサーバー同期
  */
 export function BudgetSyncSettings() {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
-    const encryptionKey = useBudgetSyncStore((s) => s.encryptionKey);
+    const hasEncryptionKey = useHasEncryptionKey();
     const isSyncing = useBudgetSyncStore((s) => s.isSyncing);
     const lastSyncedAt = useBudgetSyncStore((s) => s.lastSyncedAt);
     const syncError = useBudgetSyncStore((s) => s.syncError);
     const push = useBudgetSyncStore((s) => s.push);
     const pull = useBudgetSyncStore((s) => s.pull);
-    const setEncryptionKey = useBudgetSyncStore((s) => s.setEncryptionKey);
     const clearError = useBudgetSyncStore((s) => s.clearError);
 
     const formattedLastSync = lastSyncedAt
@@ -190,28 +196,6 @@ export function BudgetSyncSettings() {
                 gap: '6',
             })}
         >
-            {/* 暗号化キー設定 */}
-            <div className={styles.section}>
-                <div className={styles.sectionTitle}>家計簿の暗号化キー</div>
-                <div className={styles.row}>
-                    <label className={styles.label} htmlFor="encryption-key">
-                        暗号化キー
-                    </label>
-                    <input
-                        id="encryption-key"
-                        type="password"
-                        className={styles.input}
-                        value={encryptionKey}
-                        onChange={(e) => setEncryptionKey(e.target.value)}
-                        placeholder="任意の文字列（複数デバイスで共有するキー）"
-                        autoComplete="off"
-                    />
-                    <span className={styles.infoText}>
-                        データはこのキーでE2E暗号化されてサーバーに保存されます。
-                    </span>
-                </div>
-            </div>
-
             {/* 同期操作 */}
             <div className={styles.section}>
                 <div className={styles.sectionTitle}>家計簿の同期</div>
@@ -246,7 +230,7 @@ export function BudgetSyncSettings() {
                         type="button"
                         className={styles.button}
                         disabled={
-                            isSyncing || !isAuthenticated || !encryptionKey
+                            isSyncing || !isAuthenticated || !hasEncryptionKey
                         }
                         onClick={() => push()}
                     >
@@ -274,7 +258,7 @@ export function BudgetSyncSettings() {
                             },
                         })}
                         disabled={
-                            isSyncing || !isAuthenticated || !encryptionKey
+                            isSyncing || !isAuthenticated || !hasEncryptionKey
                         }
                         onClick={() => pull()}
                     >
@@ -282,6 +266,106 @@ export function BudgetSyncSettings() {
                     </button>
                 </div>
             </div>
+        </div>
+    );
+}
+
+/**
+ * 家計簿・ポートフォリオ・mf-scraper で共通の暗号化キー
+ */
+function EncryptionKeySettings() {
+    const encryptionKey = useEncryptionKeyStore((s) => s.encryptionKey);
+    const setEncryptionKey = useEncryptionKeyStore((s) => s.setEncryptionKey);
+    const [draft, setDraft] = useState(encryptionKey);
+    const [saved, setSaved] = useState(false);
+
+    useEffect(() => {
+        setDraft(encryptionKey);
+    }, [encryptionKey]);
+
+    const trimmed = draft.trim();
+    const isValid = isValidEncryptionKey(trimmed);
+    const isDirty = trimmed !== encryptionKey;
+
+    const onGenerate = () => {
+        if (
+            encryptionKey &&
+            !confirm(
+                '新しいキーを生成すると、今のキーで暗号化されたサーバー上のデータは読めなくなります。続けますか？'
+            )
+        ) {
+            return;
+        }
+        setDraft(generateEncryptionKey());
+        setSaved(false);
+    };
+
+    const onSave = () => {
+        setEncryptionKey(trimmed);
+        setSaved(true);
+    };
+
+    return (
+        <div className={styles.section}>
+            <div className={styles.sectionTitle}>暗号化キー</div>
+            <div className={styles.row}>
+                <label className={styles.label} htmlFor="encryption-key">
+                    暗号化キー（64文字の16進数）
+                </label>
+                <input
+                    id="encryption-key"
+                    type="password"
+                    className={styles.input}
+                    value={draft}
+                    onChange={(e) => {
+                        setDraft(e.target.value);
+                        setSaved(false);
+                    }}
+                    placeholder="0123...abcdef（64文字）"
+                    autoComplete="off"
+                    spellCheck={false}
+                />
+                {trimmed !== '' && !isValid && (
+                    <span className={styles.errorText}>
+                        64文字の16進数（0-9, a-f）で入力してください
+                    </span>
+                )}
+                <span className={styles.infoText}>
+                    家計簿・ポートフォリオのサーバー同期と mf-scraper
+                    のデータは、すべてこのキーでE2E暗号化されます。すべてのデバイスと
+                    mf-scraper
+                    の設定ファイル（encryptionKey）に同じキーを設定してください。
+                </span>
+            </div>
+            <div className={styles.buttonRow}>
+                <button
+                    type="button"
+                    className={styles.button}
+                    disabled={!isDirty || (trimmed !== '' && !isValid)}
+                    onClick={onSave}
+                >
+                    保存
+                </button>
+                <button
+                    type="button"
+                    className={styles.button}
+                    onClick={onGenerate}
+                >
+                    新しいキーを生成
+                </button>
+                {draft && (
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => navigator.clipboard?.writeText(trimmed)}
+                    >
+                        コピー
+                    </button>
+                )}
+            </div>
+            {saved && !isDirty && (
+                <span className={styles.infoText}>保存しました</span>
+            )}
         </div>
     );
 }

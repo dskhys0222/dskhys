@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useMFDataStore, useStocksStore } from '@/features/portfolio/stores';
 import { useAuthStore } from '@/shared/authStore';
+import { useHasEncryptionKey } from '@/shared/encryptionKeyStore';
 import { indexStyles } from './index.styles';
 
 export const Route = createFileRoute('/portfolio/')({
@@ -24,7 +25,7 @@ function HomePage() {
     const isLoading = useMFDataStore((state) => state.isLoading);
     const apiUrl = useAuthStore((state) => state.apiUrl);
     const isLoggedIn = useAuthStore((state) => state.isAuthenticated);
-    const encryptionKey = useMFDataStore((state) => state.encryptionKey);
+    const hasEncryptionKey = useHasEncryptionKey();
     const fetchAndDecrypt = useMFDataStore((state) => state.fetchAndDecrypt);
     const applySync = useMFDataStore((state) => state.applySync);
 
@@ -34,7 +35,7 @@ function HomePage() {
     const [swipingId, setSwipingId] = useState<string | null>(null);
     const [swipeOffset, setSwipeOffset] = useState<number>(0);
 
-    const isConfigured = encryptionKey && apiUrl;
+    const isConfigured = hasEncryptionKey && apiUrl;
 
     const handleQuickUpdate = async () => {
         await fetchAndDecrypt();
