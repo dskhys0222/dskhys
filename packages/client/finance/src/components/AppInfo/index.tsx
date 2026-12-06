@@ -7,16 +7,16 @@ const styles = {
         flexDirection: 'column',
         gap: '2',
         padding: '6',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'lg',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.200',
+        borderColor: 'border',
     }),
     sectionTitle: css({
         fontSize: 'md',
         fontWeight: 'bold',
-        color: 'gray.800',
+        color: 'fg',
     }),
     list: css({
         display: 'grid',
@@ -25,8 +25,8 @@ const styles = {
         rowGap: '1',
         fontSize: 'sm',
     }),
-    term: css({ color: 'gray.600' }),
-    value: css({ color: 'gray.800', fontFamily: 'mono' }),
+    term: css({ color: 'fg.muted' }),
+    value: css({ color: 'fg', fontFamily: 'mono' }),
 };
 
 export function AppInfo() {

@@ -1,4 +1,5 @@
-import { css, cva } from '../../../styled-system/css';
+import { css } from '../../../styled-system/css';
+import { button } from '../../shared/ui/button';
 
 export const styles = {
     container: css({
@@ -9,9 +10,9 @@ export const styles = {
         padding: '4',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.200',
+        borderColor: 'border',
         borderRadius: 'md',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
     }),
 
     header: css({
@@ -24,56 +25,20 @@ export const styles = {
     title: css({
         fontSize: 'lg',
         fontWeight: 'bold',
-        color: 'gray.900',
+        color: 'fg',
     }),
 
     subtitle: css({
         fontSize: 'sm',
         fontWeight: 'medium',
-        color: 'gray.700',
+        color: 'fg.secondary',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
         minWidth: 0,
     }),
 
-    backButton: cva({
-        base: {
-            appearance: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: '9',
-            paddingInline: '4',
-            borderRadius: 'md',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-            fontSize: 'sm',
-            fontWeight: 'semibold',
-            cursor: 'pointer',
-            transitionProperty: 'background, border-color',
-            transitionDuration: 'fast',
-            _focusVisible: {
-                outline: '2px solid',
-                outlineColor: 'blue.500',
-                outlineOffset: '2px',
-            },
-        },
-        variants: {
-            intent: {
-                default: {
-                    backgroundColor: 'white',
-                    borderColor: 'gray.200',
-                    color: 'gray.800',
-                    _hover: { backgroundColor: 'gray.50' },
-                    _active: { backgroundColor: 'gray.100' },
-                },
-            },
-        },
-        defaultVariants: {
-            intent: 'default',
-        },
-    }),
+    backButton: () => button({ variant: 'secondary' }),
 
     list: css({
         display: 'flex',
@@ -83,7 +48,7 @@ export const styles = {
 
     empty: css({
         fontSize: 'sm',
-        color: 'gray.700',
+        color: 'fg.secondary',
     }),
 
     entry: css({
@@ -93,9 +58,9 @@ export const styles = {
         padding: '3',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.200',
+        borderColor: 'border',
         borderRadius: 'md',
-        backgroundColor: 'gray.50',
+        backgroundColor: 'bg.subtle',
     }),
 
     entryTopRow: css({
@@ -107,7 +72,7 @@ export const styles = {
 
     entryAt: css({
         fontSize: 'xs',
-        color: 'gray.700',
+        color: 'fg.secondary',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
@@ -117,14 +82,14 @@ export const styles = {
     entryDelta: css({
         fontSize: 'sm',
         fontWeight: 'semibold',
-        color: 'gray.900',
+        color: 'fg',
         flexShrink: 0,
         fontVariantNumeric: 'tabular-nums',
     }),
 
     entryAfter: css({
         fontSize: 'sm',
-        color: 'gray.900',
+        color: 'fg',
         fontVariantNumeric: 'tabular-nums',
     }),
 } as const;

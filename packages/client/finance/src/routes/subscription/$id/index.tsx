@@ -4,6 +4,8 @@ import {
     useActiveSubscriptionStore,
     useSubscriptionCandidateStore,
 } from '@/features/budget/store/subscriptionStore';
+import { button } from '@/shared/ui/button';
+import { detailStyles } from '../../cash-flow/detail.styles';
 import { styles } from '../../styles';
 
 export const Route = createFileRoute('/subscription/$id/')({
@@ -37,6 +39,7 @@ function SubscriptionDetailPage() {
                 <button
                     type="button"
                     onClick={() => navigate({ to: '/subscription' })}
+                    className={button({ variant: 'secondary' })}
                 >
                     戻る
                 </button>
@@ -69,126 +72,69 @@ function SubscriptionDetailPage() {
 
     return (
         <div className={styles.pageStack}>
-            <div
-                style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '1.5rem',
-                }}
-            >
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>
-                    {item.name}
-                </h1>
-                <button type="button" onClick={handleBack}>
+            <div className={detailStyles.header}>
+                <h1 className={detailStyles.title}>{item.name}</h1>
+                <button
+                    type="button"
+                    onClick={handleBack}
+                    aria-label="閉じる"
+                    className={button({ variant: 'ghost', size: 'icon' })}
+                >
                     ✕
                 </button>
             </div>
 
-            <div
-                style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '1rem',
-                    marginBottom: '2rem',
-                    padding: '1.5rem',
-                    backgroundColor: '#fff',
-                    borderRadius: '0.5rem',
-                    border: '1px solid #e0e0e0',
-                }}
-            >
-                <div
-                    style={{ display: 'flex', justifyContent: 'space-between' }}
-                >
-                    <span style={{ color: '#666' }}>カテゴリ</span>
-                    <span style={{ fontWeight: 'bold' }}>{categoryName}</span>
+            <dl className={detailStyles.card}>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>カテゴリ</dt>
+                    <dd className={detailStyles.value}>{categoryName}</dd>
                 </div>
-                <div
-                    style={{ display: 'flex', justifyContent: 'space-between' }}
-                >
-                    <span style={{ color: '#666' }}>月額</span>
-                    <span style={{ fontWeight: 'bold' }}>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>月額</dt>
+                    <dd className={detailStyles.value}>
                         ¥{item.pricePerMonth.toLocaleString()}
-                    </span>
+                    </dd>
                 </div>
-                <div
-                    style={{ display: 'flex', justifyContent: 'space-between' }}
-                >
-                    <span style={{ color: '#666' }}>年額</span>
-                    <span style={{ fontWeight: 'bold' }}>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>年額</dt>
+                    <dd className={detailStyles.value}>
                         ¥{item.pricePerYear.toLocaleString()}
-                    </span>
+                    </dd>
                 </div>
                 {item.remark && (
-                    <div
-                        style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.5rem',
-                        }}
-                    >
-                        <span style={{ color: '#666' }}>備考</span>
-                        <span>{item.remark}</span>
+                    <div className={detailStyles.column}>
+                        <dt className={detailStyles.term}>備考</dt>
+                        <dd className={detailStyles.remark}>{item.remark}</dd>
                     </div>
                 )}
                 {item.renewalMonth && (
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                        }}
-                    >
-                        <span style={{ color: '#666' }}>更新月</span>
-                        <span style={{ fontWeight: 'bold' }}>
+                    <div className={detailStyles.row}>
+                        <dt className={detailStyles.term}>更新月</dt>
+                        <dd className={detailStyles.value}>
                             {item.renewalMonth}月
-                        </span>
+                        </dd>
                     </div>
                 )}
-                <div
-                    style={{ display: 'flex', justifyContent: 'space-between' }}
-                >
-                    <span style={{ color: '#666' }}>ステータス</span>
-                    <span style={{ fontWeight: 'bold' }}>
+                <div className={detailStyles.row}>
+                    <dt className={detailStyles.term}>ステータス</dt>
+                    <dd className={detailStyles.value}>
                         {isActive ? '契約中' : '追加候補'}
-                    </span>
+                    </dd>
                 </div>
-            </div>
+            </dl>
 
-            <div
-                style={{
-                    display: 'flex',
-                    gap: '1rem',
-                }}
-            >
+            <div className={detailStyles.actions}>
                 <button
                     type="button"
                     onClick={handleEdit}
-                    style={{
-                        flex: 1,
-                        padding: '0.75rem',
-                        backgroundColor: '#3b82f6',
-                        color: 'white',
-                        borderRadius: '0.5rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={detailStyles.actionButton('primary')}
                 >
                     編集
                 </button>
                 <button
                     type="button"
                     onClick={handleDelete}
-                    style={{
-                        flex: 1,
-                        padding: '0.75rem',
-                        backgroundColor: '#ef4444',
-                        color: 'white',
-                        borderRadius: '0.5rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
+                    className={detailStyles.actionButton('danger')}
                 >
                     削除
                 </button>

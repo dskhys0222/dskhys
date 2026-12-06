@@ -1,4 +1,5 @@
 import { css } from '../../../../styled-system/css';
+import { button } from '../../../shared/ui/button';
 
 export const customAggregationFormStyles = {
     page: css({
@@ -14,7 +15,7 @@ export const customAggregationFormStyles = {
     title: css({
         fontSize: 'xl',
         fontWeight: 'bold',
-        color: 'gray.800',
+        color: 'fg',
         margin: 0,
     }),
     form: css({
@@ -23,7 +24,7 @@ export const customAggregationFormStyles = {
         gap: '1.5rem',
     }),
     section: css({
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'lg',
         padding: '1rem',
         boxShadow: 'sm',
@@ -31,7 +32,7 @@ export const customAggregationFormStyles = {
     sectionTitle: css({
         fontSize: 'md',
         fontWeight: 'semibold',
-        color: 'gray.700',
+        color: 'fg.secondary',
         marginBottom: '1rem',
     }),
     field: css({
@@ -43,22 +44,23 @@ export const customAggregationFormStyles = {
     label: css({
         fontSize: 'sm',
         fontWeight: 'medium',
-        color: 'gray.700',
+        color: 'fg.secondary',
     }),
     input: css({
         padding: '0.5rem 0.75rem',
         borderRadius: 'md',
-        border: '1px solid',
-        borderColor: 'gray.300',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'border.strong',
         fontSize: 'sm',
         _focus: {
-            borderColor: 'green.500',
+            borderColor: 'focusRing',
             outline: 'none',
-            boxShadow: '0 0 0 1px var(--colors-green-500)',
+            boxShadow: '0 0 0 1px token(colors.focusRing)',
         },
     }),
     inputError: css({
-        borderColor: 'red.500',
+        borderColor: 'danger.solid',
     }),
     outdatedNotice: css({
         display: 'flex',
@@ -67,25 +69,15 @@ export const customAggregationFormStyles = {
         justifyContent: 'space-between',
         gap: '0.5rem',
         padding: '0.75rem 1rem',
-        backgroundColor: 'amber.100',
-        border: '1px solid',
-        borderColor: 'amber.300',
+        backgroundColor: 'warning.subtle',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'warning.border',
         borderRadius: 'md',
         fontSize: 'sm',
-        color: 'amber.800',
+        color: 'warning.fg',
     }),
-    outdatedReloadButton: css({
-        padding: '0.25rem 0.75rem',
-        backgroundColor: 'white',
-        border: '1px solid',
-        borderColor: 'amber.400',
-        borderRadius: 'md',
-        fontSize: 'sm',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'amber.50',
-        },
-    }),
+    outdatedReloadButton: button({ variant: 'secondary', size: 'sm' }),
     attributeNameInput: css({
         flex: 1,
         minWidth: 0,
@@ -95,7 +87,7 @@ export const customAggregationFormStyles = {
     }),
     error: css({
         fontSize: 'xs',
-        color: 'red.600',
+        color: 'danger.fg',
     }),
     attributeList: css({
         display: 'flex',
@@ -107,41 +99,37 @@ export const customAggregationFormStyles = {
         gap: '0.5rem',
         alignItems: 'center',
         padding: '0.5rem',
-        backgroundColor: 'gray.50',
+        backgroundColor: 'bg.subtle',
         borderRadius: 'md',
     }),
     colorInput: css({
         width: '40px',
         height: '32px',
         padding: '2px',
-        border: '1px solid',
-        borderColor: 'gray.300',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'border.strong',
         borderRadius: 'md',
         cursor: 'pointer',
     }),
-    removeButton: css({
-        padding: '0.25rem 0.5rem',
-        backgroundColor: 'red.100',
-        color: 'red.700',
-        border: 'none',
-        borderRadius: 'sm',
-        fontSize: 'xs',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'red.200',
-        },
-    }),
+    removeButton: button({ variant: 'danger', size: 'sm' }),
     addAttributeButton: css({
         padding: '0.5rem 1rem',
-        backgroundColor: 'gray.100',
-        color: 'gray.700',
-        border: '1px dashed',
-        borderColor: 'gray.300',
+        backgroundColor: 'bg.muted',
+        color: 'fg.secondary',
+        borderWidth: '1px',
+        borderStyle: 'dashed',
+        borderColor: 'border.strong',
         borderRadius: 'md',
         fontSize: 'sm',
         cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'gray.200',
+        '&:hover': {
+            backgroundColor: 'bg.emphasized',
+        },
+        _focusVisible: {
+            outline: '2px solid',
+            outlineColor: 'focusRing',
+            outlineOffset: '2px',
         },
     }),
     stockList: css({
@@ -154,7 +142,7 @@ export const customAggregationFormStyles = {
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: '0.75rem',
-        backgroundColor: 'gray.50',
+        backgroundColor: 'bg.subtle',
         borderRadius: 'md',
     }),
     stockInfo: css({
@@ -163,24 +151,25 @@ export const customAggregationFormStyles = {
     }),
     stockTicker: css({
         fontWeight: 'bold',
-        color: 'green.700',
+        color: 'accent.fg',
         fontSize: 'sm',
     }),
     stockName: css({
         fontSize: 'xs',
-        color: 'gray.600',
+        color: 'fg.muted',
     }),
     stockValue: css({
         fontSize: 'xs',
-        color: 'gray.500',
+        color: 'fg.muted',
     }),
     select: css({
         padding: '0.5rem',
         borderRadius: 'md',
-        border: '1px solid',
-        borderColor: 'gray.300',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'border.strong',
         fontSize: 'sm',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         minWidth: '120px',
     }),
     buttons: css({
@@ -188,41 +177,12 @@ export const customAggregationFormStyles = {
         gap: '1rem',
         justifyContent: 'flex-end',
     }),
-    cancelButton: css({
-        padding: '0.75rem 1.5rem',
-        backgroundColor: 'gray.100',
-        color: 'gray.700',
-        border: 'none',
-        borderRadius: 'md',
-        fontSize: 'sm',
-        fontWeight: 'medium',
-        cursor: 'pointer',
-        textDecoration: 'none',
-        _hover: {
-            backgroundColor: 'gray.200',
-        },
-    }),
-    submitButton: css({
-        padding: '0.75rem 1.5rem',
-        backgroundColor: 'green.600',
-        color: 'white',
-        border: 'none',
-        borderRadius: 'md',
-        fontSize: 'sm',
-        fontWeight: 'medium',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'green.700',
-        },
-        _disabled: {
-            backgroundColor: 'gray.300',
-            cursor: 'not-allowed',
-        },
-    }),
+    cancelButton: button({ variant: 'secondary', size: 'lg' }),
+    submitButton: button({ variant: 'primary', size: 'lg' }),
     emptyState: css({
         textAlign: 'center',
         padding: '2rem',
-        color: 'gray.500',
+        color: 'fg.muted',
         fontSize: 'sm',
     }),
 };

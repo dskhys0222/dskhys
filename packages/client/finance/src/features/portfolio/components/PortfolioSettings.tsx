@@ -208,14 +208,14 @@ export function PortfolioSettings() {
                     <button
                         type="button"
                         onClick={handleExport}
-                        className={`${settingsStyles.button} ${settingsStyles.exportButton}`}
+                        className={settingsStyles.exportButton}
                     >
                         📤 エクスポート
                     </button>
                     <button
                         type="button"
                         onClick={handleImportClick}
-                        className={`${settingsStyles.button} ${settingsStyles.importButton}`}
+                        className={settingsStyles.importButton}
                     >
                         📥 インポート
                     </button>
@@ -303,7 +303,7 @@ export function PortfolioSettings() {
                     <button
                         type="button"
                         onClick={handleClearData}
-                        className={`${settingsStyles.button} ${settingsStyles.dangerButton}`}
+                        className={settingsStyles.dangerButton}
                     >
                         🗑️ ポートフォリオデータを削除
                     </button>

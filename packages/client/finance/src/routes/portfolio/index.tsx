@@ -133,25 +133,13 @@ function HomePage() {
             <div className={indexStyles.page}>
                 <div className={indexStyles.header}>
                     <h2 className={indexStyles.title}>銘柄一覧</h2>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <div className={indexStyles.headerActions}>
                         {isConfigured && isLoggedIn && (
                             <button
                                 type="button"
                                 onClick={handleQuickUpdate}
                                 disabled={isLoading}
-                                style={{
-                                    padding: '0.5rem 1rem',
-                                    backgroundColor: '#22c55e',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '0.375rem',
-                                    fontSize: '0.875rem',
-                                    fontWeight: 600,
-                                    cursor: isLoading
-                                        ? 'not-allowed'
-                                        : 'pointer',
-                                    opacity: isLoading ? 0.6 : 1,
-                                }}
+                                className={indexStyles.updateButton}
                             >
                                 {isLoading ? '更新中' : '更新'}
                             </button>
@@ -175,23 +163,13 @@ function HomePage() {
         <div className={indexStyles.page}>
             <div className={indexStyles.header}>
                 <h2 className={indexStyles.title}>銘柄一覧</h2>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div className={indexStyles.headerActions}>
                     {isConfigured && isLoggedIn && (
                         <button
                             type="button"
                             onClick={handleQuickUpdate}
                             disabled={isLoading}
-                            style={{
-                                padding: '0.5rem 1rem',
-                                backgroundColor: '#22c55e',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '0.375rem',
-                                fontSize: '0.875rem',
-                                fontWeight: 600,
-                                cursor: isLoading ? 'not-allowed' : 'pointer',
-                                opacity: isLoading ? 0.6 : 1,
-                            }}
+                            className={indexStyles.updateButton}
                         >
                             {isLoading ? '更新中' : '更新'}
                         </button>
@@ -474,7 +452,9 @@ function HomePage() {
                                                     >
                                                         <button
                                                             type="button"
-                                                            className={`${indexStyles.actionButton} ${indexStyles.editButton}`}
+                                                            className={
+                                                                indexStyles.editButton
+                                                            }
                                                             onClick={() =>
                                                                 handleEdit(
                                                                     stock.id
@@ -485,7 +465,9 @@ function HomePage() {
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            className={`${indexStyles.actionButton} ${indexStyles.deleteButton}`}
+                                                            className={
+                                                                indexStyles.deleteButton
+                                                            }
                                                             onClick={() =>
                                                                 handleDelete(
                                                                     stock.id,

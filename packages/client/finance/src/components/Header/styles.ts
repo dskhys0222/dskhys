@@ -35,10 +35,10 @@ export const styles = {
         position: 'sticky',
         top: 0,
         zIndex: 10,
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderBottomWidth: '1px',
         borderBottomStyle: 'solid',
-        borderBottomColor: 'gray.200',
+        borderBottomColor: 'border',
     }),
     inner: css({
         maxWidth: '4xl',
@@ -52,7 +52,7 @@ export const styles = {
     title: css({
         fontSize: 'lg',
         fontWeight: 'bold',
-        color: 'gray.900',
+        color: 'fg',
         letterSpacing: 'tight',
         // スマホではタブがないので、設定を右端に寄せる
         marginRight: 'auto',
@@ -65,27 +65,27 @@ export const styles = {
     }),
     tab: css({
         ...tabBase,
-        color: 'gray.700',
+        color: 'fg.secondary',
         _hover: {
-            background: 'gray.100',
+            background: 'bg.muted',
         },
     }),
     activeTab: css({
         ...tabBase,
-        background: 'blue.100',
-        color: 'blue.700',
+        background: 'accent.muted',
+        color: 'accent.fg',
     }),
     settingsLink: css({
         ...iconLinkBase,
-        color: 'gray.600',
+        color: 'fg.muted',
         _hover: {
-            background: 'gray.100',
+            background: 'bg.muted',
         },
     }),
     activeSettingsLink: css({
         ...iconLinkBase,
-        background: 'blue.100',
-        color: 'blue.700',
+        background: 'accent.muted',
+        color: 'accent.fg',
     }),
     /** スマホ用の下部タブ（アイコンのみ） */
     bottomNav: css({
@@ -94,18 +94,18 @@ export const styles = {
         insetInline: 0,
         bottom: 0,
         zIndex: 10,
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderTopWidth: '1px',
         borderTopStyle: 'solid',
-        borderTopColor: 'gray.200',
+        borderTopColor: 'border',
         paddingBottom: 'env(safe-area-inset-bottom)',
     }),
     bottomTab: css({
         ...bottomTabBase,
-        color: 'gray.500',
+        color: 'fg.muted',
     }),
     activeBottomTab: css({
         ...bottomTabBase,
-        color: 'blue.600',
+        color: 'accent.fg',
     }),
 } as const;

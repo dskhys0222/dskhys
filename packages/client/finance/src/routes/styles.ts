@@ -1,10 +1,11 @@
-import { css } from '../../styled-system/css';
+import { css, cx } from '../../styled-system/css';
+import { button } from '../shared/ui/button';
 
 export const styles = {
     app: css({
         minHeight: '100dvh',
-        backgroundColor: 'gray.50',
-        color: 'gray.900',
+        backgroundColor: 'bg.canvas',
+        color: 'fg',
     }),
     main: css({
         maxWidth: '4xl',
@@ -20,7 +21,12 @@ export const styles = {
     notFound: css({
         textAlign: 'center',
         padding: '12',
-        color: 'gray.500',
+        color: 'fg.muted',
+    }),
+    pageTitle: css({
+        fontSize: '2xl',
+        fontWeight: 'bold',
+        color: 'fg',
     }),
     pageStack: css({
         display: 'flex',
@@ -44,34 +50,22 @@ export const styles = {
         paddingBlock: '2',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'gray.300',
+        borderColor: 'border.strong',
         borderRadius: 'md',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         _focus: {
             outline: 'none',
-            borderColor: 'blue.500',
-            boxShadow: '0 0 0 1px var(--colors-blue-500)',
+            borderColor: 'focusRing',
+            boxShadow: '0 0 0 1px token(colors.focusRing)',
         },
         _invalid: {
-            borderColor: 'red.500',
+            borderColor: 'danger.solid',
         },
     }),
-    addItemButton: css({
-        paddingInline: '4',
-        paddingBlock: '2',
-        backgroundColor: 'blue.500',
-        color: 'white',
-        border: 'none',
-        borderRadius: 'md',
-        fontWeight: 'bold',
-        cursor: 'pointer',
-        _hover: {
-            backgroundColor: 'blue.600',
-        },
-    }),
+    addItemButton: button({ variant: 'primary' }),
     addItemError: css({
         fontSize: 'sm',
-        color: 'red.500',
+        color: 'danger.fg',
     }),
     itemWrapperContainer: css({
         position: 'relative',
@@ -103,7 +97,7 @@ export const styles = {
         fontSize: 'xl',
         pointerEvents: 'none',
         zIndex: 0,
-        backgroundColor: 'red.500',
+        backgroundColor: 'danger.solid',
         borderRadius: 'md',
     }),
     itemWrapper: css({
@@ -114,7 +108,7 @@ export const styles = {
         position: 'relative',
         zIndex: 1,
         // スワイプ中、つまみの後ろに削除の背景が見えないようにする
-        backgroundColor: 'gray.50',
+        backgroundColor: 'bg.canvas',
         '& > fieldset': {
             flex: 1,
             minWidth: 0,
@@ -123,29 +117,22 @@ export const styles = {
     dragHandle: css({
         alignSelf: 'stretch',
     }),
-    deleteButton: css({
-        position: 'absolute',
-        bottom: '2',
-        right: '2',
-        paddingInline: '3',
-        paddingBlock: '2',
-        backgroundColor: 'red.500',
-        color: 'white',
-        border: 'none',
-        borderRadius: 'md',
-        cursor: 'pointer',
-        flexShrink: 0,
-        _hover: {
-            backgroundColor: 'red.600',
-        },
-    }),
+    deleteButton: cx(
+        button({ variant: 'danger', size: 'sm' }),
+        css({
+            position: 'absolute',
+            bottom: '2',
+            right: '2',
+            flexShrink: 0,
+        })
+    ),
     totalSummary: css({
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingInline: '4',
         paddingBlock: '3',
-        backgroundColor: 'white',
+        backgroundColor: 'bg.surface',
         borderRadius: 'md',
         boxShadow: 'sm',
         fontWeight: 'bold',

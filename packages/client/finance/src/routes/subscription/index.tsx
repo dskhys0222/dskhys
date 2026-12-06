@@ -57,14 +57,7 @@ export default function SubscriptionPage() {
 
     return (
         <div className={styles.pageStack}>
-            <h1
-                style={{
-                    fontSize: '1.5rem',
-                    fontWeight: 'bold',
-                }}
-            >
-                サブスクリプション管理
-            </h1>
+            <h1 className={styles.pageTitle}>サブスクリプション管理</h1>
             <SubscriptionTable
                 title="契約中"
                 items={activeSubItems}
