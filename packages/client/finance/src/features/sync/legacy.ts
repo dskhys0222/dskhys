@@ -2,12 +2,7 @@ import type { BudgetItem } from '@/features/budget/store/budgetStore';
 import type { ExpenseItem } from '@/features/budget/store/expenseStore';
 import type { IncomeItem } from '@/features/budget/store/incomeStore';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
-import type {
-    AppSettings,
-    CustomAggregation,
-    Stock,
-    StockMapping,
-} from '@/features/portfolio/types';
+import type { CustomAggregation, Stock } from '@/features/portfolio/types';
 import {
     type BudgetData,
     type FinanceSnapshot,
@@ -32,13 +27,14 @@ export interface LegacyBudgetSnapshot {
     exportedAt?: string;
 }
 
-/** 旧形式: /api/portfolio/snapshot に保存していたポートフォリオデータ */
+/**
+ * 旧形式: /api/portfolio/snapshot に保存していたポートフォリオデータ。
+ * settings・mfMappings も含まれているが、同期対象ではないので読み捨てる
+ */
 export interface LegacyPortfolioSnapshot {
     version: string;
     stocks?: Stock[];
     customAggregations?: CustomAggregation[];
-    settings?: AppSettings;
-    mfMappings?: StockMapping[];
     exportedAt?: string;
 }
 

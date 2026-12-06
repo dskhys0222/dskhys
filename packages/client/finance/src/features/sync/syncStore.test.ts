@@ -118,8 +118,6 @@ const emptySnapshot = (): FinanceSnapshot => ({
     portfolio: {
         stocks: [],
         customAggregations: [],
-        settings: { version: '2.0.0' },
-        mfMappings: [],
     },
     exportedAt: '2026-12-01T00:00:00.000Z',
 });
@@ -164,7 +162,7 @@ describe('useFinanceSyncStore', () => {
         vi.unstubAllGlobals();
     });
 
-    it('家計簿・ポートフォリオの全データを1つのスナップショットで送る', async () => {
+    it('家計簿・ポートフォリオの同期対象を1つのスナップショットで送る', async () => {
         useBudgetStore.setState({ items: [{ id: 'b1', name: '食費' }] });
         localStorage.setItem('食費', '3000');
         localStorage.setItem(
@@ -233,7 +231,11 @@ describe('useFinanceSyncStore', () => {
         expect(sent.budget.subscriptionCandidates).toHaveLength(1);
         expect(sent.portfolio.stocks).toEqual([stock]);
         expect(sent.portfolio.customAggregations).toHaveLength(1);
-        expect(sent.portfolio.mfMappings).toHaveLength(1);
+        // 設定・マッピングは同期対象ではない
+        expect(Object.keys(sent.portfolio)).toEqual([
+            'stocks',
+            'customAggregations',
+        ]);
 
         expect(useFinanceSyncStore.getState().revision).toBe(1);
         expect(useSyncTriggerStore.getState().dirty).toBe(false);
@@ -254,6 +256,39 @@ describe('useFinanceSyncStore', () => {
         expect(useStocksStore.getState().stocks).toEqual([stock]);
         expect(useFinanceSyncStore.getState().revision).toBe(4);
         expect(useFinanceSyncStore.getState().lastPullAt).not.toBeNull();
+        expect(server.state.puts).toHaveLength(0);
+    });
+
+    it('以前のスナップショットにある設定・マッピングは読み捨て、この端末の値を変えない', async () => {
+        const mapping = {
+            id: 'm1',
+            mfStockId: 'mf1',
+            stockId: 's1',
+            action: 'update' as const,
+            createdAt: '',
+            updatedAt: '',
+        };
+        useMFDataStore.setState({ mappings: [mapping] });
+        useSettingsStore.setState({ settings: { version: 'local' } });
+        const snapshot = {
+            ...emptySnapshot(),
+            portfolio: {
+                stocks: [stock],
+                customAggregations: [],
+                settings: { version: 'server' },
+                mfMappings: [],
+            },
+        };
+        await server.setFinance(snapshot, 1);
+
+        await useFinanceSyncStore.getState().sync();
+
+        expect(useStocksStore.getState().stocks).toEqual([stock]);
+        expect(useMFDataStore.getState().mappings).toEqual([mapping]);
+        expect(useSettingsStore.getState().settings).toEqual({
+            version: 'local',
+        });
+        // 読み捨てた項目のせいで内容が違うと判定し、送り直したりしない
         expect(server.state.puts).toHaveLength(0);
     });
 
