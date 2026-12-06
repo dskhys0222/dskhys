@@ -597,4 +597,16 @@ describe('useFinanceSyncStore', () => {
         expect(useFinanceSyncStore.getState().lastSyncedAt).toBeNull();
         expect(useFinanceSyncStore.getState().syncError).toContain('500');
     });
+
+    it('旧形式のデータを復号した中身が不正なら移行を中止する', async () => {
+        server.state.legacyBudget = await encryptData('null', KEY);
+        useStocksStore.setState({ stocks: [stock] });
+
+        await useFinanceSyncStore.getState().sync();
+
+        expect(server.state.puts).toHaveLength(0);
+        expect(useFinanceSyncStore.getState().syncError).toContain(
+            '旧形式のデータ形式'
+        );
+    });
 });

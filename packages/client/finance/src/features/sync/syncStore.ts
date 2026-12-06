@@ -164,13 +164,22 @@ const fetchLegacySnapshot = async <T>(
     if (!isEncryptedPayload(body)) {
         throw new SyncError('旧形式のデータ形式が正しくありません');
     }
+    let decrypted: unknown;
     try {
-        return await decryptJson<T>(body, ctx.encryptionKey);
+        decrypted = await decryptJson<unknown>(body, ctx.encryptionKey);
     } catch {
         throw new SyncError(
             '旧形式のデータを復号できませんでした。暗号化キーが他のデバイスと同じか確認してください。'
         );
     }
+    if (
+        !decrypted ||
+        typeof decrypted !== 'object' ||
+        Array.isArray(decrypted)
+    ) {
+        throw new SyncError('旧形式のデータ形式が正しくありません');
+    }
+    return decrypted as T;
 };
 
 const getContext = (): Context => {
