@@ -57,8 +57,8 @@ describe('Budget / route', () => {
         expect(screen.getAllByText('￥1,000').length).toBe(1);
     });
 
-    it('永続化: localStorage から初期金額を復元する（キーは name）', () => {
-        localStorage.setItem('モノ', '1234');
+    it('永続化: localStorage から初期金額を復元する（キーは budget:amount:$name）', () => {
+        localStorage.setItem('budget:amount:モノ', '1234');
 
         renderBudgetItems();
 
@@ -66,7 +66,7 @@ describe('Budget / route', () => {
         expect(within(firstItem).getByText('￥1,234')).toBeTruthy();
     });
 
-    it('永続化: 確定後に localStorage へ保存する（キーは name）', () => {
+    it('永続化: 確定後に localStorage へ保存する（キーは budget:amount:$name）', () => {
         renderBudgetItems();
 
         const firstItem = screen.getByRole('group', { name: 'モノ' });
@@ -77,7 +77,7 @@ describe('Budget / route', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: '確定' }));
 
-        expect(localStorage.getItem('モノ')).toBe('1000');
+        expect(localStorage.getItem('budget:amount:モノ')).toBe('1000');
     });
 
     it('履歴: 確定後に localStorage へ履歴を 1 件追加する（キーは budget:history:$name）', () => {

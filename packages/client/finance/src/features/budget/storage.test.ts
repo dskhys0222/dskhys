@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+    AMOUNT_MIGRATION_FLAG_KEY,
+    amountStorageKey,
+    historyStorageKey,
+    migrateLegacyAmountKeys,
+} from './storage';
+
+describe('amountStorageKey / historyStorageKey', () => {
+    it('should not collide when an item is named like another item history key', () => {
+        expect(amountStorageKey('budget:history:食費')).not.toBe(
+            historyStorageKey('食費')
+        );
+    });
+
+    it('should not collide with other store keys', () => {
+        expect(amountStorageKey('budget-store')).not.toBe('budget-store');
+        expect(
+            amountStorageKey('budget-store').startsWith('budget:amount:')
+        ).toBe(true);
+    });
+});
+
+describe('migrateLegacyAmountKeys', () => {
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    it('should move unprefixed amounts to budget:amount:<name> and remove the old keys', () => {
+        localStorage.setItem('食費', '3000');
+        localStorage.setItem('旅行', '-200');
+
+        migrateLegacyAmountKeys(['食費', '旅行', '未使用']);
+
+        expect(localStorage.getItem(amountStorageKey('食費'))).toBe('3000');
+        expect(localStorage.getItem(amountStorageKey('旅行'))).toBe('-200');
+        expect(localStorage.getItem(amountStorageKey('未使用'))).toBeNull();
+        expect(localStorage.getItem('食費')).toBeNull();
+        expect(localStorage.getItem('旅行')).toBeNull();
+        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).toBe('1');
+    });
+
+    it('should run only once per device', () => {
+        migrateLegacyAmountKeys([]);
+        localStorage.setItem('食費', '3000');
+
+        migrateLegacyAmountKeys(['食費']);
+
+        expect(localStorage.getItem(amountStorageKey('食費'))).toBeNull();
+        expect(localStorage.getItem('食費')).toBe('3000');
+    });
+
+    it('should keep history and store data when the old key holds JSON instead of an amount', () => {
+        const history = JSON.stringify([
+            {
+                id: 'h1',
+                at: '2026-12-01T00:00:00.000Z',
+                kind: 'increase',
+                delta: 100,
+                after: 100,
+            },
+        ]);
+        const store = JSON.stringify({ state: { items: [] }, version: 0 });
+        localStorage.setItem(historyStorageKey('食費'), history);
+        localStorage.setItem('budget-store', store);
+        localStorage.setItem('空履歴', '[]');
+
+        migrateLegacyAmountKeys([
+            '食費',
+            historyStorageKey('食費'),
+            'budget-store',
+            '空履歴',
+        ]);
+
+        expect(localStorage.getItem(historyStorageKey('食費'))).toBe(history);
+        expect(localStorage.getItem('budget-store')).toBe(store);
+        expect(localStorage.getItem('空履歴')).toBe('[]');
+        expect(
+            localStorage.getItem(amountStorageKey(historyStorageKey('食費')))
+        ).toBeNull();
+        expect(
+            localStorage.getItem(amountStorageKey('budget-store'))
+        ).toBeNull();
+        expect(localStorage.getItem(amountStorageKey('空履歴'))).toBeNull();
+    });
+
+    it('should not delete store keys even when they hold an amount', () => {
+        localStorage.setItem('finance-encryption-key', '12345');
+
+        migrateLegacyAmountKeys(['finance-encryption-key']);
+
+        expect(
+            localStorage.getItem(amountStorageKey('finance-encryption-key'))
+        ).toBe('12345');
+        expect(localStorage.getItem('finance-encryption-key')).toBe('12345');
+    });
+
+    it('should migrate both items when one is named budget:amount:<other>', () => {
+        localStorage.setItem('Y', '10');
+        localStorage.setItem('budget:amount:Y', '20');
+
+        migrateLegacyAmountKeys(['budget:amount:Y', 'Y']);
+
+        expect(localStorage.getItem(amountStorageKey('Y'))).toBe('10');
+        expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
+            '20'
+        );
+    });
+
+    it('should not hand an item another item amount when its own old key is missing', () => {
+        localStorage.setItem('budget:amount:Y', '20');
+
+        migrateLegacyAmountKeys(['Y', 'budget:amount:Y']);
+
+        expect(localStorage.getItem(amountStorageKey('Y'))).toBeNull();
+        expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
+            '20'
+        );
+    });
+});

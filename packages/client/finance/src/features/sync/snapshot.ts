@@ -1,3 +1,4 @@
+import { amountStorageKey, historyStorageKey } from '@/features/budget/storage';
 import {
     type BudgetItem,
     useBudgetStore,
@@ -65,9 +66,6 @@ export interface FinanceSnapshot {
 }
 
 const defaultSettings: AppSettings = { version: '2.0.0' };
-
-export const amountStorageKey = (name: string) => name;
-export const historyStorageKey = (name: string) => `budget:history:${name}`;
 
 const readAmount = (name: string): number => {
     const raw = localStorage.getItem(amountStorageKey(name));
@@ -145,7 +143,7 @@ export function applySnapshot(snapshot: FinanceSnapshot): void {
     const budget = normalizeBudget(snapshot.budget);
     const portfolio = normalizePortfolio(snapshot.portfolio);
 
-    // 予算: 残高・履歴は項目名をキーに localStorage に入っている
+    // 予算: 残高・履歴は項目名から作ったキー（budget:amount:<名前> / budget:history:<名前>）で localStorage に入っている
     const nextNames = new Set(budget.items.map((item) => item.name));
     for (const { name } of useBudgetStore.getState().items) {
         if (!nextNames.has(name)) {

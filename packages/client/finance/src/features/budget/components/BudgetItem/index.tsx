@@ -2,6 +2,10 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import {
+    amountStorageKey,
+    historyStorageKey as createHistoryStorageKey,
+} from '@/features/budget/storage';
 import { useFinanceSyncStore } from '@/features/sync/syncStore';
 import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { styles } from './styles';
@@ -20,8 +24,8 @@ export function BudgetItem({ name }: BudgetItemProps) {
     const inputRef = useRef<HTMLInputElement | null>(null);
     const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
 
-    const storageKey = name;
-    const historyStorageKey = `budget:history:${name}`;
+    const storageKey = amountStorageKey(name);
+    const historyStorageKey = createHistoryStorageKey(name);
 
     const lastPullAt = useFinanceSyncStore((s) => s.lastPullAt);
     const markChanged = useSyncTriggerStore((s) => s.markChanged);

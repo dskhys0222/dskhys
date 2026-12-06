@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
 
+import { historyStorageKey } from '@/features/budget/storage';
 import { useFinanceSyncStore } from '@/features/sync/syncStore';
 import { styles } from './styles';
 
@@ -24,7 +25,7 @@ function HistoryPage() {
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: lastPullAt is an intentional re-read trigger after server pull
     const entries = useMemo(
-        () => readHistoryFromLocalStorage(createHistoryStorageKey(name)),
+        () => readHistoryFromLocalStorage(historyStorageKey(name)),
         [name, lastPullAt]
     );
 
@@ -80,10 +81,6 @@ function HistoryPage() {
             </div>
         </section>
     );
-}
-
-function createHistoryStorageKey(name: string) {
-    return `budget:history:${name}`;
 }
 
 function readHistoryFromLocalStorage(key: string): HistoryEntry[] {
