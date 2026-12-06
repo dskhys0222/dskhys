@@ -26,10 +26,24 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 });
 
 afterEach(() => {
-    localStorage.clear();
+    // アンマウント時に保留中の effect が localStorage へ書き込むことがあるため、先にアンマウントしてから消す
     cleanup();
+    localStorage.clear();
     navigateMock.mockReset();
 });
+
+/** 差分金額を入力し、確定できるようになってから確定する */
+async function enterAndConfirm(value: string) {
+    fireEvent.change(screen.getByLabelText('差分金額'), {
+        target: { value },
+    });
+    const confirm = screen.getByRole('button', {
+        name: '確定',
+    }) as HTMLButtonElement;
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
 
 function renderBudgetItems() {
     return render(
@@ -53,7 +67,7 @@ describe('Budget / route', () => {
         fireEvent.change(input, { target: { value: '1000' } });
         fireEvent.submit(input);
 
-        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(screen.getAllByText('￥1,000').length).toBe(1);
     });
 
@@ -66,30 +80,24 @@ describe('Budget / route', () => {
         expect(within(firstItem).getByText('￥1,234')).toBeTruthy();
     });
 
-    it('永続化: 確定後に localStorage へ保存する（キーは budget:amount:$name）', () => {
+    it('永続化: 確定後に localStorage へ保存する（キーは budget:amount:$name）', async () => {
         renderBudgetItems();
 
         const firstItem = screen.getByRole('group', { name: 'モノ' });
 
         fireEvent.click(within(firstItem).getByRole('button', { name: '+' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '1000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('1000');
 
         expect(localStorage.getItem('budget:amount:モノ')).toBe('1000');
     });
 
-    it('履歴: 確定後に localStorage へ履歴を 1 件追加する（キーは budget:history:$name）', () => {
+    it('履歴: 確定後に localStorage へ履歴を 1 件追加する（キーは budget:history:$name）', async () => {
         renderBudgetItems();
 
         const firstItem = screen.getByRole('group', { name: 'モノ' });
 
         fireEvent.click(within(firstItem).getByRole('button', { name: '+' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '1000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('1000');
 
         const raw = localStorage.getItem('budget:history:モノ');
         expect(raw).not.toBeNull();
@@ -105,23 +113,17 @@ describe('Budget / route', () => {
         expect(typeof firstEntry.id).toBe('string');
     });
 
-    it('履歴: モノとコトで独立して保存される', () => {
+    it('履歴: モノとコトで独立して保存される', async () => {
         renderBudgetItems();
 
         const mono = screen.getByRole('group', { name: 'モノ' });
         const koto = screen.getByRole('group', { name: 'コト' });
 
         fireEvent.click(within(mono).getByRole('button', { name: '+' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '1000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('1000');
 
         fireEvent.click(within(koto).getByRole('button', { name: '+' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '2000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('2000');
 
         const monoRaw = localStorage.getItem('budget:history:モノ');
         const kotoRaw = localStorage.getItem('budget:history:コト');
@@ -163,30 +165,22 @@ describe('Budget / route', () => {
         const input = screen.getByLabelText('差分金額') as HTMLInputElement;
         await waitFor(() => expect(document.activeElement).toBe(input));
 
-        fireEvent.change(input, { target: { value: '1000' } });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('1000');
 
-        expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.getAllByText('￥1,000').length).toBe(1);
     });
 
-    it('減額: - -> ダイアログ -> 入力 -> 確定で金額が減る', () => {
+    it('減額: - -> ダイアログ -> 入力 -> 確定で金額が減る', async () => {
         renderBudgetItems();
 
         const firstItem = screen.getByRole('group', { name: 'モノ' });
 
         fireEvent.click(within(firstItem).getByRole('button', { name: '+' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '1000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('1000');
         expect(within(firstItem).getByText('￥1,000')).toBeTruthy();
 
         fireEvent.click(within(firstItem).getByRole('button', { name: '-' }));
-        fireEvent.change(screen.getByLabelText('差分金額'), {
-            target: { value: '500' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: '確定' }));
+        await enterAndConfirm('500');
 
         expect(within(firstItem).getByText('￥500')).toBeTruthy();
     });
@@ -208,7 +202,7 @@ describe('Budget / route', () => {
         expect(within(firstItem).getByText('￥0')).toBeTruthy();
     });
 
-    it('バリデーション: 空/0/負数は確定できない（disabled）', () => {
+    it('バリデーション: 空/0/負数は確定できない（disabled）', async () => {
         renderBudgetItems();
 
         const firstPlus = screen.getAllByRole('button', { name: '+' }).at(0);
@@ -222,17 +216,14 @@ describe('Budget / route', () => {
 
         const input = screen.getByLabelText('差分金額');
 
-        fireEvent.change(input, { target: { value: '' } });
-        expect(confirm.disabled).toBe(true);
+        // 一度確定できる状態にしてから不正な値に変え、確定できなくなることを確かめる
+        for (const value of ['', '0', '-1', '1.5']) {
+            fireEvent.change(input, { target: { value: '1' } });
+            await waitFor(() => expect(confirm.disabled).toBe(false));
 
-        fireEvent.change(input, { target: { value: '0' } });
-        expect(confirm.disabled).toBe(true);
-
-        fireEvent.change(input, { target: { value: '-1' } });
-        expect(confirm.disabled).toBe(true);
-
-        fireEvent.change(input, { target: { value: '1' } });
-        expect(confirm.disabled).toBe(false);
+            fireEvent.change(input, { target: { value } });
+            await waitFor(() => expect(confirm.disabled).toBe(true));
+        }
     });
 
     it('Esc で閉じられ、入力はリセットされる', () => {

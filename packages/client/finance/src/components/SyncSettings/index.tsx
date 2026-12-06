@@ -1,4 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { useFinanceSyncStore } from '@/features/sync/syncStore';
 import { useSyncTriggerStore } from '@/features/sync/syncTriggerStore';
 import { getAuthClient, useAuthStore } from '@/shared/authStore';
@@ -159,8 +162,6 @@ const styles = {
  */
 export function AccountSettings() {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-    const apiUrl = useAuthStore((s) => s.apiUrl);
-    const setApiUrl = useAuthStore((s) => s.setApiUrl);
 
     return (
         <div
@@ -170,24 +171,7 @@ export function AccountSettings() {
                 gap: '6',
             })}
         >
-            {/* API URL 設定 */}
-            <div className={styles.section}>
-                <div className={styles.sectionTitle}>サーバー設定</div>
-                <div className={styles.row}>
-                    <label className={styles.label} htmlFor="api-url">
-                        API URL
-                    </label>
-                    <input
-                        id="api-url"
-                        type="url"
-                        className={styles.input}
-                        value={apiUrl}
-                        onChange={(e) => setApiUrl(e.target.value)}
-                        placeholder="https://example.com"
-                        autoComplete="off"
-                    />
-                </div>
-            </div>
+            <ApiUrlSettings />
 
             <EncryptionKeySettings />
 
@@ -335,43 +319,148 @@ export function FinanceSyncSettings() {
     );
 }
 
+const apiUrlSchema = z.object({
+    apiUrl: z
+        .string()
+        .trim()
+        .refine(
+            (value) => value === '' || /^https?:\/\/[^\s/]+/i.test(value),
+            'http:// または https:// で始まるURLを入力してください'
+        ),
+});
+
+type ApiUrlFormValues = z.infer<typeof apiUrlSchema>;
+
+/**
+ * API の URL。入力するたびに自動で保存し、形式が正しくなければエラーを表示する
+ */
+function ApiUrlSettings() {
+    const apiUrl = useAuthStore((s) => s.apiUrl);
+    const setApiUrl = useAuthStore((s) => s.setApiUrl);
+
+    const {
+        register,
+        formState: { errors },
+    } = useForm<ApiUrlFormValues>({
+        resolver: zodResolver(apiUrlSchema),
+        mode: 'onChange',
+        defaultValues: { apiUrl },
+    });
+
+    return (
+        <form
+            className={styles.section}
+            onSubmit={(e) => e.preventDefault()}
+            noValidate
+        >
+            <div className={styles.sectionTitle}>サーバー設定</div>
+            <div className={styles.row}>
+                <label className={styles.label} htmlFor="api-url">
+                    API URL
+                </label>
+                <input
+                    id="api-url"
+                    type="url"
+                    className={styles.input}
+                    aria-invalid={!!errors.apiUrl}
+                    aria-describedby={
+                        errors.apiUrl ? 'api-url-error' : undefined
+                    }
+                    placeholder="https://example.com"
+                    autoComplete="off"
+                    {...register('apiUrl', {
+                        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                            // 形式が正しくなくても入力どおりに保存する
+                            // （前の URL のまま同期が続き、画面と食い違うのを防ぐ）
+                            setApiUrl(e.target.value.trim());
+                        },
+                    })}
+                />
+                {errors.apiUrl && (
+                    <span id="api-url-error" className={styles.errorText}>
+                        {errors.apiUrl.message}
+                    </span>
+                )}
+            </div>
+        </form>
+    );
+}
+
+const encryptionKeySchema = z.object({
+    // 空欄で保存するとキーを削除する
+    encryptionKey: z
+        .string()
+        .trim()
+        .refine(
+            (value) => value === '' || isValidEncryptionKey(value),
+            '64文字の16進数（0-9, a-f）で入力してください'
+        ),
+});
+
+type EncryptionKeyFormInput = z.input<typeof encryptionKeySchema>;
+type EncryptionKeyFormValues = z.output<typeof encryptionKeySchema>;
+
 /**
  * 家計簿・ポートフォリオ・mf-scraper で共通の暗号化キー
  */
 function EncryptionKeySettings() {
     const encryptionKey = useEncryptionKeyStore((s) => s.encryptionKey);
     const setEncryptionKey = useEncryptionKeyStore((s) => s.setEncryptionKey);
-    const [draft, setDraft] = useState(encryptionKey);
     const [saved, setSaved] = useState(false);
 
-    useEffect(() => {
-        setDraft(encryptionKey);
-    }, [encryptionKey]);
+    const {
+        control,
+        register,
+        handleSubmit,
+        getValues,
+        reset,
+        setValue,
+        formState: { errors, isValid },
+    } = useForm<EncryptionKeyFormInput, unknown, EncryptionKeyFormValues>({
+        resolver: zodResolver(encryptionKeySchema),
+        mode: 'onChange',
+        defaultValues: { encryptionKey },
+    });
 
+    // 別の画面や同期でキーが変わったらフォームにも反映する
+    // （初回表示時に reset すると入力時の検証エラーが表示されなくなるため、値が違うときだけ）
+    useEffect(() => {
+        if (getValues('encryptionKey').trim() !== encryptionKey) {
+            reset({ encryptionKey });
+        }
+    }, [encryptionKey, getValues, reset]);
+
+    const draft = useWatch({ control, name: 'encryptionKey' });
     const trimmed = draft.trim();
-    const isValid = isValidEncryptionKey(trimmed);
     const isDirty = trimmed !== encryptionKey;
 
+    // 生成しただけでは保存しないため、確認は保存時に行う
     const onGenerate = () => {
+        setValue('encryptionKey', generateEncryptionKey(), {
+            shouldValidate: true,
+        });
+        setSaved(false);
+    };
+
+    const onSave = handleSubmit((values) => {
+        // Enter キーでの送信でも、今のキーを誤って置き換えたり削除したりしないよう確認する
         if (
             encryptionKey &&
+            values.encryptionKey !== encryptionKey &&
             !confirm(
-                '新しいキーを生成すると、今のキーで暗号化されたサーバー上のデータは読めなくなります。続けますか？'
+                values.encryptionKey === ''
+                    ? '暗号化キーを削除すると、サーバー上のデータを同期できなくなります。削除しますか？'
+                    : 'キーを変更すると、今のキーで暗号化されたサーバー上のデータは読めなくなります。変更しますか？'
             )
         ) {
             return;
         }
-        setDraft(generateEncryptionKey());
-        setSaved(false);
-    };
-
-    const onSave = () => {
-        setEncryptionKey(trimmed);
+        setEncryptionKey(values.encryptionKey);
         setSaved(true);
-    };
+    });
 
     return (
-        <div className={styles.section}>
+        <form className={styles.section} onSubmit={onSave} noValidate>
             <div className={styles.sectionTitle}>暗号化キー</div>
             <div className={styles.row}>
                 <label className={styles.label} htmlFor="encryption-key">
@@ -381,18 +470,25 @@ function EncryptionKeySettings() {
                     id="encryption-key"
                     type="password"
                     className={styles.input}
-                    value={draft}
-                    onChange={(e) => {
-                        setDraft(e.target.value);
-                        setSaved(false);
-                    }}
+                    aria-invalid={!!errors.encryptionKey}
+                    aria-describedby={
+                        errors.encryptionKey
+                            ? 'encryption-key-error'
+                            : undefined
+                    }
                     placeholder="0123...abcdef（64文字）"
                     autoComplete="off"
                     spellCheck={false}
+                    {...register('encryptionKey', {
+                        onChange: () => setSaved(false),
+                    })}
                 />
-                {trimmed !== '' && !isValid && (
-                    <span className={styles.errorText}>
-                        64文字の16進数（0-9, a-f）で入力してください
+                {errors.encryptionKey && (
+                    <span
+                        id="encryption-key-error"
+                        className={styles.errorText}
+                    >
+                        {errors.encryptionKey.message}
                     </span>
                 )}
                 <span className={styles.infoText}>
@@ -404,10 +500,9 @@ function EncryptionKeySettings() {
             </div>
             <div className={styles.buttonRow}>
                 <button
-                    type="button"
+                    type="submit"
                     className={styles.button}
-                    disabled={!isDirty || (trimmed !== '' && !isValid)}
-                    onClick={onSave}
+                    disabled={!isDirty || !isValid}
                 >
                     保存
                 </button>
@@ -431,7 +526,7 @@ function EncryptionKeySettings() {
             {saved && !isDirty && (
                 <span className={styles.infoText}>保存しました</span>
             )}
-        </div>
+        </form>
     );
 }
 

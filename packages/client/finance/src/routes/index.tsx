@@ -1,5 +1,8 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import {
     BudgetItem,
     readAmountFromLocalStorage,
@@ -14,6 +17,12 @@ import { styles } from './styles';
 export const Route = createFileRoute('/')({
     component: App,
 });
+
+const addItemSchema = z.object({
+    name: z.string().trim().min(1, '管理対象を入力してください'),
+});
+
+type AddItemFormValues = z.infer<typeof addItemSchema>;
 
 interface TouchState {
     startX: number;
@@ -35,7 +44,15 @@ function App() {
         (state: BudgetStore) => state.removeItem
     );
 
-    const [inputValue, setInputValue] = useState('');
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors },
+    } = useForm<AddItemFormValues>({
+        resolver: zodResolver(addItemSchema),
+        defaultValues: { name: '' },
+    });
     const [touchState, setTouchState] = useState<TouchState | null>(null);
     const [swipingId, setSwipingId] = useState<string | null>(null);
     const [swipeOffset, setSwipeOffset] = useState<number>(0);
@@ -46,18 +63,10 @@ function App() {
         setIsTouch('ontouchstart' in window);
     }, []);
 
-    const handleAdd = () => {
-        if (inputValue.trim()) {
-            addBudgetItem(inputValue);
-            setInputValue('');
-        }
-    };
-
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            handleAdd();
-        }
-    };
+    const handleAdd = handleSubmit(({ name }) => {
+        addBudgetItem(name);
+        reset();
+    });
 
     const handleDelete = (id: string, name: string) => {
         if (window.confirm(`「${name}」を削除しますか？`)) {
@@ -116,18 +125,33 @@ function App() {
                 <span>合計</span>
                 <span>{formattedTotal}</span>
             </div>
-            <div className={styles.addItemForm}>
-                <input
-                    type="text"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    placeholder="管理対象を入力"
-                />
-                <button type="button" onClick={handleAdd}>
-                    追加
-                </button>
-            </div>
+            <form
+                className={styles.addItemForm}
+                onSubmit={handleAdd}
+                noValidate
+            >
+                <div className={styles.addItemRow}>
+                    <input
+                        type="text"
+                        aria-label="管理対象"
+                        aria-invalid={!!errors.name}
+                        aria-describedby={
+                            errors.name ? 'add-item-error' : undefined
+                        }
+                        className={styles.addItemInput}
+                        placeholder="管理対象を入力"
+                        {...register('name')}
+                    />
+                    <button type="submit" className={styles.addItemButton}>
+                        追加
+                    </button>
+                </div>
+                {errors.name && (
+                    <span id="add-item-error" className={styles.addItemError}>
+                        {errors.name.message}
+                    </span>
+                )}
+            </form>
 
             {/* ホーム画面のリンク削除。既存の「モノ」「コト」管理のみ表示 */}
             {budgetItems.map((item: { id: string; name: string }) => (

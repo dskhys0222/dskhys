@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import {
     type StockFormData,
+    type StockFormInput,
     stockSchema,
 } from '@/features/portfolio/schemas/stock';
 import { useStocksStore } from '@/features/portfolio/stores';
@@ -20,9 +21,8 @@ function NewStockPage() {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
-    } = useForm<StockFormData>({
-        // biome-ignore lint/suspicious/noExplicitAny: 互換性不足らしい
-        resolver: zodResolver(stockSchema as any),
+    } = useForm<StockFormInput, unknown, StockFormData>({
+        resolver: zodResolver(stockSchema),
         defaultValues: {
             name: '',
             ticker: '',

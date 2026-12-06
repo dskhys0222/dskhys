@@ -28,4 +28,5 @@ export const stockSchema = z.object({
     dividendAmount: optionalNumber,
 });
 
-export type StockFormData = z.infer<typeof stockSchema>;
+export type StockFormInput = z.input<typeof stockSchema>;
+export type StockFormData = z.output<typeof stockSchema>;

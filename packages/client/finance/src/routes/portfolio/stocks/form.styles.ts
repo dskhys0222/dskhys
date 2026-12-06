@@ -12,6 +12,20 @@ export const formStyles = {
         color: 'gray.800',
         marginBottom: '1.5rem',
     }),
+    notice: css({
+        marginBottom: '1.5rem',
+        padding: '1rem',
+        backgroundColor: 'amber.100',
+        border: '1px solid',
+        borderColor: 'amber.300',
+        borderRadius: 'lg',
+        fontSize: 'sm',
+        color: 'amber.800',
+    }),
+    noticeText: css({
+        marginTop: '0.5rem',
+        marginBottom: 0,
+    }),
     form: css({
         backgroundColor: 'white',
         borderRadius: 'lg',
