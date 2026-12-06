@@ -83,15 +83,11 @@ const scrape = async (): Promise<void> => {
         process.exit(1);
     }
 
-    // 3. APIサーバーへのログイン
-    console.log('APIサーバーにログイン中...');
+    // 3. APIクライアント（API キーで認証）
     const apiClient = new ApiClient({
+        apiKey: config.apiKey,
         baseUrl: config.apiUrl,
-        username: config.apiUsername,
-        password: config.apiPassword,
     });
-    await apiClient.login();
-    console.log('APIサーバーへのログイン成功\n');
 
     // 4. ブラウザ起動とスクレイピング
     console.log('ブラウザを起動中...');

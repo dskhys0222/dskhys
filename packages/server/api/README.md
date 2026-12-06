@@ -7,8 +7,8 @@ dskhysプロジェクトのAPIサーバーです。
 - **Runtime**: Node.js
 - **Language**: TypeScript
 - **Framework**: Express
-- **Database**: SQLite3
-- **Authentication**: JWT (JSON Web Token) + bcrypt
+- **Database**: SQLite（Node.js 標準の `node:sqlite`）
+- **Authentication**: [Better Auth](https://www.better-auth.com)（パスキーのみ + mf-scraper 用 API キー）
 - **Validation**: Zod
 - **Testing**: Vitest + Supertest
 - **Linting**: Biome
@@ -52,11 +52,16 @@ npm run dev
 
 ### 認証
 
-- `POST /api/auth/register` - ユーザー登録
-- `POST /api/auth/login` - ログイン
-- `POST /api/auth/logout` - ログアウト（要認証）
-- `POST /api/auth/refresh` - トークンリフレッシュ
-- `GET /api/auth/me` - 現在のユーザー情報取得（要認証）
+`/api/auth/*` は Better Auth が処理します（パスキーの登録・ログイン、`get-session`、`sign-out`、API キーの管理など）。パスワード認証とサインアップはありません。詳しくは [認証フロー](../../../docs/specifications/認証フロー.md) を参照してください。
+
+初回のパスキー登録やパスキー紛失時は、ログインリンクを発行します。
+
+```bash
+# 開発環境
+pnpm build && node dist/admin/issue-login-link.js <email> [遷移先URL]
+# 本番（コンテナ内）
+docker exec dskhys-api node packages/server/api/dist/admin/issue-login-link.js <email>
+```
 
 ### API
 
@@ -68,29 +73,31 @@ npm run dev
 
 ```txt
 src/
-├── index.ts              # アプリケーションのエントリーポイント
+├── index.ts              # エントリーポイント（マイグレーション後に起動）
+├── app.ts                # Express アプリの組み立て
+├── admin/
+│   └── issue-login-link.ts  # ログインリンク発行コマンド
+├── auth/
+│   ├── auth.ts           # Better Auth の設定
+│   └── config.ts         # 環境変数からの認証設定
 ├── database/
-│   └── connection.ts     # データベース接続設定
+│   ├── db-instance.ts    # node:sqlite の接続（Better Auth と共有）
+│   └── connection.ts     # スキーマ初期化・旧スキーマからの移行・クエリヘルパー
 ├── middleware/
 │   ├── errorHandler.ts   # エラーハンドリングミドルウェア
-│   └── authenticate.ts   # 認証ミドルウェア
-├── routes/
-│   ├── index.ts          # メインルーター
-│   ├── index.test.ts     # ルートのテスト
-│   ├── auth.ts           # 認証ルート
-│   ├── auth.test.ts      # 認証ルートのテスト
-│   └── users.ts          # ユーザールート
+│   └── authenticate.ts   # 認証ミドルウェア（セッション / API キー）
+├── routes/               # 各ルート
 ├── schemas/
 │   └── index.ts          # Zodスキーマ定義
+├── test-utils/
+│   └── auth.ts           # テスト用のユーザー作成・ログイン
 └── utils/
-    ├── errors.ts         # カスタムエラークラス
-    ├── jwt.ts            # JWTトークン処理
-    └── password.ts       # パスワードハッシュ化
+    └── errors.ts         # カスタムエラークラス
 ```
 
 ## データベース
 
-SQLite3を使用しています。データベースファイルは `data/database.sqlite` に作成されます。
+SQLite を使用しています（Node.js 標準の `node:sqlite`）。データベースファイルは `data/database.sqlite`（`DATABASE_PATH` で変更可）に作成されます。外部キー制約は有効です。
 
 ## 📚 ドキュメント
 

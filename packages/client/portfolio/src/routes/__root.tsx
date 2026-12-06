@@ -9,17 +9,17 @@ import { styles } from './styles';
 function RootComponent() {
     useAutoSync();
 
-    const accessToken = useMFDataStore((s) => s.accessToken);
+    const isAuthenticated = useMFDataStore((s) => s.isAuthenticated);
     const encryptionKey = useMFDataStore((s) => s.encryptionKey);
     const pull = usePortfolioSyncStore((s) => s.pull);
     const hasPulledRef = useRef(false);
 
     useEffect(() => {
         if (hasPulledRef.current) return;
-        if (!accessToken || !encryptionKey) return;
+        if (!isAuthenticated || !encryptionKey) return;
         hasPulledRef.current = true;
         pull();
-    }, [accessToken, encryptionKey, pull]);
+    }, [isAuthenticated, encryptionKey, pull]);
 
     return (
         <div className={styles.app}>

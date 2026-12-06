@@ -108,8 +108,7 @@ cat > ~/.config/mf-scraper/config.json << 'EOF'
 {
   "encryptionKey": "...",
   "apiUrl": "https://...",
-  "apiUsername": "...",
-  "apiPassword": "..."
+  "apiKey": "..."
 }
 EOF
 ```

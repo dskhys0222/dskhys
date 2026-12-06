@@ -1,6 +1,7 @@
+import { fromNodeHeaders } from 'better-auth/node';
 import type { NextFunction, Request, Response } from 'express';
+import { auth } from '../auth/auth.js';
 import { UnauthorizedError } from '../utils/errors.js';
-import { verifyAccessToken } from '../utils/jwt.js';
 
 // Requestオブジェクトを拡張してuserプロパティを追加
 declare global {
@@ -8,44 +9,69 @@ declare global {
         interface Request {
             user?: {
                 userId: number;
-                email: string;
             };
         }
     }
 }
 
+export const API_KEY_HEADER = 'x-api-key';
+
+const toUserId = (id: string): number | undefined => {
+    const userId = Number(id);
+    return Number.isSafeInteger(userId) && userId > 0 ? userId : undefined;
+};
+
 /**
  * 認証ミドルウェア
- * Authorizationヘッダーからアクセストークンを取得して検証
+ * Better Auth のセッション Cookie を検証する
  */
 export const authenticate = (
     req: Request,
     _res: Response,
     next: NextFunction
 ): void => {
-    const authHeader = req.headers.authorization;
+    auth.api
+        .getSession({ headers: fromNodeHeaders(req.headers) })
+        .then((session) => {
+            const userId = session ? toUserId(session.user.id) : undefined;
+            if (userId === undefined) {
+                next(new UnauthorizedError('Not authenticated'));
+                return;
+            }
+            req.user = { userId };
+            next();
+        })
+        .catch(() => next(new UnauthorizedError('Not authenticated')));
+};
 
-    if (!authHeader?.startsWith('Bearer ')) {
-        next(new UnauthorizedError('No token provided'));
+/**
+ * セッションまたは API キー（x-api-key ヘッダー）で認証する。
+ * mf-scraper のような CLI から呼ぶルートにだけ付ける。
+ */
+export const authenticateWithApiKey = (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): void => {
+    const key = req.headers[API_KEY_HEADER];
+    if (typeof key !== 'string' || key === '') {
+        authenticate(req, res, next);
         return;
     }
 
-    const token = authHeader.substring(7); // "Bearer "を除去
-
-    const result = verifyAccessToken(token);
-
-    result.match(
-        (decoded) => {
-            // トークンが有効な場合、ユーザー情報をリクエストに追加
-            req.user = {
-                email: decoded.email,
-                userId: decoded.userId,
-            };
+    auth.api
+        .verifyApiKey({ body: { key } })
+        .then((result) => {
+            const userId =
+                result.valid && result.key
+                    ? toUserId(result.key.referenceId)
+                    : undefined;
+            if (userId === undefined) {
+                next(new UnauthorizedError('Invalid API key'));
+                return;
+            }
+            req.user = { userId };
             next();
-        },
-        (error) => {
-            // トークンが無効な場合
-            next(new UnauthorizedError(error.message));
-        }
-    );
+        })
+        .catch(() => next(new UnauthorizedError('Invalid API key')));
 };

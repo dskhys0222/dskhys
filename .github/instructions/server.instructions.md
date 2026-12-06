@@ -1,6 +1,6 @@
 ---
 
-description: "Use when writing server-side code in packages/server/api. Covers Express 5 routing, SQLite3 raw queries, Zod 4 validation, JWT authentication, bcrypt, and neverthrow Result type error handling."
+description: "Use when writing server-side code in packages/server/api. Covers Express 5 routing, SQLite (node:sqlite) raw queries, Zod 4 validation, Better Auth (passkey) authentication, and neverthrow Result type error handling."
 applyTo: "packages/server/api/src/**/*.ts"
 ---
 
@@ -13,12 +13,13 @@ applyTo: "packages/server/api/src/**/*.ts"
 - Use `async`/`await` in route handlers — Express 5 catches async errors automatically
 - Return consistent JSON response shapes: `{ data: ... }` for success, `{ error: string }` for errors
 
-## Database: SQLite3 (raw)
+## Database: SQLite via node:sqlite (raw)
 
-- Access the singleton database instance via `getDatabase()` from `src/database/db-instance.ts`
+- Access the singleton database instance via `getDatabase()` from `src/database/db-instance.ts` (shared with Better Auth)
 - Use parameterized queries exclusively — never interpolate user input into SQL strings
 - Wrap DB calls in repository functions in `src/repository/` — keep SQL out of route handlers
-- Use `db.run()` for mutations, `db.get()` for single row, `db.all()` for multiple rows
+- Use the `runQuery` / `getOne` / `getMany` helpers from `src/database/connection.ts`
+- Foreign keys are enforced, and double-quoted string literals are not allowed (use single quotes)
 
 ## Validation: Zod 4
 
@@ -32,12 +33,14 @@ applyTo: "packages/server/api/src/**/*.ts"
 - Unwrap Results in route handlers: `if (result.isErr()) return res.status(500).json(...)`
 - Avoid throwing errors in repository or service layers — return `err(...)` instead
 
-## Authentication: JWT + bcrypt
+## Authentication: Better Auth (passkey only)
 
-- Protect routes with the `authenticate` middleware from `src/middleware/`
-- Hash passwords with `bcrypt.hash(password, 12)` — never store plaintext
-- Sign JWTs with the secret from environment variables — never hardcode secrets
-- Access authenticated user as `req.user` (typed via Express type augmentation)
+- Authentication is delegated to Better Auth (`src/auth/auth.ts`). Do not implement password hashing, token signing or session handling yourself
+- Sign-in is passkey only; there is no password auth or sign-up. Login links for first setup/recovery are issued only by `src/admin/issue-login-link.ts`
+- Protect routes with the `authenticate` middleware (session cookie) from `src/middleware/authenticate.ts`
+- Use `authenticateWithApiKey` only on routes that the mf-scraper CLI must call (currently `POST /api/portfolio/encrypted`)
+- Access the authenticated user as `req.user.userId` (number; `users.id`)
+- In tests, use `createTestUser` / `loginAs` from `src/test-utils/auth.ts` and send the returned value as the `Cookie` header
 
 ## Project Structure Conventions
 

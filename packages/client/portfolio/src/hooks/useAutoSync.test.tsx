@@ -16,7 +16,7 @@ describe('useAutoSync', () => {
         vi.clearAllTimers();
 
         useMFDataStore.setState({
-            accessToken: 'token',
+            isAuthenticated: true,
             encryptionKey: 'key',
         });
         useStocksStore.setState({ stocks: [] });

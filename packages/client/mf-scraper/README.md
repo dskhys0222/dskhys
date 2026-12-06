@@ -58,10 +58,11 @@ pnpm link --global
 {
     "encryptionKey": "Base64エンコードされた32バイトのキー",
     "apiUrl": "https://api.example.com",
-    "apiUsername": "APIサーバーのユーザー名",
-    "apiPassword": "APIサーバーのパスワード"
+    "apiKey": "ポートフォリオ画面の設定で発行した API キー"
 }
 ```
+
+`apiKey` は、ポートフォリオ画面の **設定 → マネーフォワード同期 → mf-scraper 用 API キー** で発行します（パスキーでログインした状態で操作）。このキーで呼べるのはポートフォリオデータのアップロードだけです。以前の `apiUsername` / `apiPassword` は使えなくなりました。
 
 **ファイル権限の設定（Linux/macOS）:**
 

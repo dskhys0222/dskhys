@@ -14,9 +14,9 @@
 
 ### 必須変数
 
-#### JWT_SECRET
+#### AUTH_SECRET
 
-**説明:** JWT トークン署名用の秘密鍵
+**説明:** 認証（Better Auth）のセッション署名・暗号化に使う秘密値。32 文字以上。未設定だとコンテナが起動しない
 
 ### オプション変数
 
@@ -24,17 +24,9 @@
 
 **デフォルト:** `latest`
 
-#### JWT_ACCESS_EXPIRATION
-
-**デフォルト:** `15m` (15 分)
-
-#### JWT_REFRESH_EXPIRATION
-
-**デフォルト:** `7d` (7 日)
-
 #### ALLOWED_DOMAIN
 
-**説明:** CORS で許可するメインドメイン
+**説明:** CORS で許可するメインドメイン。パスキーの RP ID とセッション Cookie のドメインにも使う
 
 **デフォルト:** `localhost`
 
@@ -51,9 +43,7 @@
 デプロイサーバーの `deployment/` ディレクトリに配置:
 
 ```bash
-JWT_SECRET=your-very-secure-secret-key-min-32-chars
-JWT_ACCESS_EXPIRATION=15m
-JWT_REFRESH_EXPIRATION=30d
+AUTH_SECRET=<openssl rand -hex 32 の出力>
 ALLOWED_DOMAIN=example.com
 CORS_WHITELIST=
 IMAGE_TAG=latest

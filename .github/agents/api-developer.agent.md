@@ -1,6 +1,6 @@
 ---
 
-description: "Use when working on packages/server/api: adding endpoints, writing repository functions, modifying DB schema, updating auth logic, or writing Supertest tests. Expert in Express 5, SQLite3, Zod 4, JWT, bcrypt, and neverthrow."
+description: "Use when working on packages/server/api: adding endpoints, writing repository functions, modifying DB schema, updating auth logic, or writing Supertest tests. Expert in Express 5, SQLite (node:sqlite), Zod 4, Better Auth, and neverthrow."
 name: "API Developer"
 tools: [read, edit, search, execute, todo]
 model: Claude Sonnet 4.6 (copilot)
@@ -19,9 +19,9 @@ DO NOT modify files outside `packages/server/api/`.
 ## Tech Stack
 
 - Express 5 + TypeScript on Node.js 24
-- SQLite3 (raw, parameterized queries — no ORM)
+- SQLite via node:sqlite (raw, parameterized queries — no ORM; foreign keys enforced)
 - Zod 4 for validation (`safeParse` only)
-- JWT + bcrypt for authentication
+- Better Auth for authentication (passkey only, session cookie; API key for mf-scraper upload)
 - neverthrow `Result<T, E>` for error handling in repository/service layers
 - Vitest + Supertest for testing
 

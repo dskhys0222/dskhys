@@ -1,12 +1,9 @@
 import express from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { runQuery } from '../database/connection.js';
-import { db } from '../database/db-instance.js';
 import { errorHandler } from '../middleware/errorHandler.js';
-import { insertUser } from '../repository/usersRepository.js';
-import { generateAccessToken } from '../utils/jwt.js';
-import { hashPassword } from '../utils/password.js';
+import { createTestUser, loginAs } from '../test-utils/auth.js';
 import { portfolioRoutes } from './portfolio.js';
 
 const app = express();
@@ -18,50 +15,9 @@ app.use(errorHandler);
 const testUser = {
     email: 'portfolio-test@example.com',
     name: 'Portfolio Test User',
-    password: 'password123',
 };
 
-let testUserId: number;
-let testAccessToken: string;
-
-/**
- * テスト用データベースの初期化
- */
-const initTestDatabase = async (): Promise<void> => {
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS encrypted_portfolios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL UNIQUE,
-      iv TEXT NOT NULL,
-      encrypted_data TEXT NOT NULL,
-      auth_tag TEXT NOT NULL,
-      scraped_at TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-};
+let testCookie: string;
 
 /**
  * テスト用データベースのクリーンアップ
@@ -81,57 +37,13 @@ const cleanTestDatabase = async (): Promise<void> => {
     );
 };
 
-/**
- * テスト用データベース接続を閉じる
- */
-const closeTestDatabase = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        db.close((err) => {
-            if (err) {
-                reject(err);
-                return;
-            }
-            resolve();
-        });
-    });
-};
-
 describe('Portfolio Routes', () => {
-    beforeAll(async () => {
-        // テスト用データベースの初期化
-        await initTestDatabase();
-    });
-
     beforeEach(async () => {
         // 各テスト前にデータベースをクリーンアップ
         await cleanTestDatabase();
 
-        // テストユーザーを作成
-        const passwordHashResult = await hashPassword(testUser.password);
-        if (passwordHashResult.isErr()) {
-            throw passwordHashResult.error;
-        }
-        const result = await insertUser(
-            testUser.name,
-            testUser.email,
-            passwordHashResult.value
-        );
-        result.match(
-            (res) => {
-                testUserId = res.lastID;
-                testAccessToken = generateAccessToken({
-                    userId: testUserId,
-                    email: testUser.email,
-                });
-            },
-            (error) => {
-                throw error;
-            }
-        );
-    });
-
-    afterAll(async () => {
-        await closeTestDatabase();
+        await createTestUser(testUser.email, testUser.name);
+        testCookie = await loginAs(testUser.email);
     });
 
     describe('POST /api/portfolio/encrypted', () => {
@@ -145,7 +57,7 @@ describe('Portfolio Routes', () => {
         it('認証済みユーザーが暗号化データを登録できる', async () => {
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             expect(response.status).toBe(201);
@@ -159,7 +71,7 @@ describe('Portfolio Routes', () => {
             // 1回目の登録
             await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             // 2回目の登録（上書き）
@@ -171,7 +83,7 @@ describe('Portfolio Routes', () => {
 
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(updatedPayload);
 
             expect(response.status).toBe(201);
@@ -180,7 +92,7 @@ describe('Portfolio Routes', () => {
             // 取得して確認
             const getResponse = await request(app)
                 .get('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(getResponse.body.data).toBe(updatedPayload.data);
             expect(getResponse.body.scrapedAt).toBe(updatedPayload.scrapedAt);
@@ -197,7 +109,7 @@ describe('Portfolio Routes', () => {
         it('ivが空の場合は400エラーを返す', async () => {
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ ...validPayload, iv: '' });
 
             expect(response.status).toBe(400);
@@ -206,7 +118,7 @@ describe('Portfolio Routes', () => {
         it('dataが空の場合は400エラーを返す', async () => {
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ ...validPayload, data: '' });
 
             expect(response.status).toBe(400);
@@ -215,7 +127,7 @@ describe('Portfolio Routes', () => {
         it('tagが空の場合は400エラーを返す', async () => {
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ ...validPayload, tag: '' });
 
             expect(response.status).toBe(400);
@@ -224,7 +136,7 @@ describe('Portfolio Routes', () => {
         it('scrapedAtが不正な日時形式の場合は400エラーを返す', async () => {
             const response = await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send({ ...validPayload, scrapedAt: 'invalid-date' });
 
             expect(response.status).toBe(400);
@@ -243,12 +155,12 @@ describe('Portfolio Routes', () => {
             // 事前にデータを登録
             await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             const response = await request(app)
                 .get('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(response.status).toBe(200);
             expect(response.body.iv).toBe(validPayload.iv);
@@ -261,7 +173,7 @@ describe('Portfolio Routes', () => {
         it('データが存在しない場合は404エラーを返す', async () => {
             const response = await request(app)
                 .get('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`);
+                .set('Cookie', testCookie);
 
             expect(response.status).toBe(404);
             expect(response.body.error.message).toBe(
@@ -279,50 +191,17 @@ describe('Portfolio Routes', () => {
             // 最初のユーザーでデータを登録
             await request(app)
                 .post('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${testAccessToken}`)
+                .set('Cookie', testCookie)
                 .send(validPayload);
 
             // 別のユーザーを作成
-            const otherUser = {
-                email: 'other@example.com',
-                name: 'Other User',
-                password: 'password456',
-            };
-            const otherPasswordHashResult = await hashPassword(
-                otherUser.password
-            );
-            if (otherPasswordHashResult.isErr()) {
-                throw otherPasswordHashResult.error;
-            }
-            let otherUserId: number | undefined;
-            let otherAccessToken: string | undefined;
-
-            const result = await insertUser(
-                otherUser.name,
-                otherUser.email,
-                otherPasswordHashResult.value
-            );
-            result.match(
-                (res) => {
-                    otherUserId = res.lastID;
-                    otherAccessToken = generateAccessToken({
-                        userId: otherUserId,
-                        email: otherUser.email,
-                    });
-                },
-                (error) => {
-                    throw error;
-                }
-            );
-
-            if (!otherAccessToken) {
-                throw new Error('Failed to create other user');
-            }
+            await createTestUser('other@example.com', 'Other User');
+            const otherCookie = await loginAs('other@example.com');
 
             // 別のユーザーで取得を試みる
             const response = await request(app)
                 .get('/api/portfolio/encrypted')
-                .set('Authorization', `Bearer ${otherAccessToken}`);
+                .set('Cookie', otherCookie);
 
             expect(response.status).toBe(404);
         });

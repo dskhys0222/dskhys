@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { ApiKeySettings, PasskeySettings } from '../components/AccountSettings';
 import {
     useCustomAggregationsStore,
     useMFDataStore,
@@ -31,15 +32,17 @@ function SettingsPage() {
     const syncConfig = useMFDataStore((state) => state.syncConfig);
     const mfData = useMFDataStore((state) => state.mfData);
     const isLoading = useMFDataStore((state) => state.isLoading);
-    const accessToken = useMFDataStore((state) => state.accessToken);
+    const isAuthenticated = useMFDataStore((state) => state.isAuthenticated);
+    const email = useMFDataStore((state) => state.email);
     const setEncryptionKey = useMFDataStore((state) => state.setEncryptionKey);
     const saveSyncConfig = useMFDataStore((state) => state.saveSyncConfig);
     const loadEncryptionKey = useMFDataStore(
         (state) => state.loadEncryptionKey
     );
     const loadSyncConfig = useMFDataStore((state) => state.loadSyncConfig);
-    const loadTokens = useMFDataStore((state) => state.loadTokens);
-    const login = useMFDataStore((state) => state.login);
+    const signInWithPasskey = useMFDataStore(
+        (state) => state.signInWithPasskey
+    );
     const logout = useMFDataStore((state) => state.logout);
 
     const isSyncing = usePortfolioSyncStore((state) => state.isSyncing);
@@ -53,14 +56,11 @@ function SettingsPage() {
 
     const [mfApiUrl, setMfApiUrl] = useState('');
     const [mfEncryptionKey, setMfEncryptionKey] = useState('');
-    const [loginEmail, setLoginEmail] = useState('');
-    const [loginPassword, setLoginPassword] = useState('');
 
     useEffect(() => {
         loadEncryptionKey();
         loadSyncConfig();
-        loadTokens();
-    }, [loadEncryptionKey, loadSyncConfig, loadTokens]);
+    }, [loadEncryptionKey, loadSyncConfig]);
 
     useEffect(() => {
         setMfApiUrl(syncConfig.apiUrl);
@@ -186,13 +186,8 @@ function SettingsPage() {
     };
 
     const handleLogin = async () => {
-        const success = await login(
-            syncConfig.apiUrl,
-            loginEmail,
-            loginPassword
-        );
+        const success = await signInWithPasskey(syncConfig.apiUrl);
         if (success) {
-            setLoginPassword('');
             setMessage({
                 type: 'success',
                 text: 'ログインしました。',
@@ -205,8 +200,8 @@ function SettingsPage() {
         }
     };
 
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout(syncConfig.apiUrl);
         setMessage({
             type: 'success',
             text: 'ログアウトしました。',
@@ -298,66 +293,37 @@ function SettingsPage() {
                     </div>
                 )}
 
-                {/* ログイン・ログアウト */}
-                {accessToken ? (
-                    <div className={settingsStyles.mfLoginInfo}>
-                        <div className={settingsStyles.mfLoginStatus}>
-                            ✓ ログイン済み
+                {/* ログイン・ログアウト（パスキー） */}
+                {isAuthenticated ? (
+                    <>
+                        <div className={settingsStyles.mfLoginInfo}>
+                            <div className={settingsStyles.mfLoginStatus}>
+                                ✓ {email ?? ''} でログイン済み
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className={settingsStyles.mfLogoutButton}
+                            >
+                                ログアウト
+                            </button>
                         </div>
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className={settingsStyles.mfLogoutButton}
-                        >
-                            ログアウト
-                        </button>
-                    </div>
+                        <PasskeySettings apiUrl={syncConfig.apiUrl} />
+                        <ApiKeySettings apiUrl={syncConfig.apiUrl} />
+                    </>
                 ) : (
                     <div className={settingsStyles.mfLoginForm}>
-                        <div className={settingsStyles.mfFormGroup}>
-                            <label
-                                htmlFor="login-email"
-                                className={settingsStyles.mfLabel}
-                            >
-                                メールアドレス
-                            </label>
-                            <input
-                                id="login-email"
-                                type="email"
-                                value={loginEmail}
-                                onChange={(e) => setLoginEmail(e.target.value)}
-                                placeholder="user@example.com"
-                                className={settingsStyles.mfInput}
-                            />
-                        </div>
-                        <div className={settingsStyles.mfFormGroup}>
-                            <label
-                                htmlFor="login-password"
-                                className={settingsStyles.mfLabel}
-                            >
-                                パスワード
-                            </label>
-                            <input
-                                id="login-password"
-                                type="password"
-                                value={loginPassword}
-                                onChange={(e) =>
-                                    setLoginPassword(e.target.value)
-                                }
-                                placeholder="パスワード"
-                                className={settingsStyles.mfInput}
-                            />
-                        </div>
                         <button
                             type="button"
                             onClick={handleLogin}
-                            disabled={
-                                isLoading || !loginEmail || !loginPassword
-                            }
+                            disabled={isLoading || !syncConfig.apiUrl}
                             className={settingsStyles.mfLoginButton}
                         >
-                            {isLoading ? 'ログイン中...' : 'ログイン'}
+                            {isLoading ? 'ログイン中...' : 'パスキーでログイン'}
                         </button>
+                        <p className={settingsStyles.mfConfigNote}>
+                            初めて使うときやパスキーをなくしたときは、サーバーでログインリンクを発行してください。
+                        </p>
                     </div>
                 )}
 
@@ -445,7 +411,9 @@ function SettingsPage() {
                     <button
                         type="button"
                         onClick={push}
-                        disabled={isSyncing || !accessToken || !encryptionKey}
+                        disabled={
+                            isSyncing || !isAuthenticated || !encryptionKey
+                        }
                         className={`${settingsStyles.button} ${settingsStyles.exportButton}`}
                     >
                         {isSyncing ? '同期中...' : '🔄 今すぐ同期'}

@@ -94,8 +94,7 @@ pnpm add -g @dskhys/mf-scraper
 {
     "encryptionKey": "Base64エンコードされた32バイトのキー",
     "apiUrl": "https://api.example.com",
-    "apiUsername": "ユーザー名",
-    "apiPassword": "パスワード"
+    "apiKey": "ポートフォリオ画面の設定で発行した API キー"
 }
 ```
 
@@ -302,7 +301,7 @@ mf-scraper login
 
 ### API サーバーへの接続エラー
 
-- 設定ファイルの `apiUrl`、`apiUsername`、`apiPassword` を確認
+- 設定ファイルの `apiUrl`、`apiKey` を確認（API キーはポートフォリオ画面の 設定 → マネーフォワード同期 で発行し直せる）
 - API サーバーが稼働しているか確認
 - ネットワーク接続を確認
 

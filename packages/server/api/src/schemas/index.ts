@@ -6,14 +6,12 @@ export const UserSchema = z.object({
     email: z.string().email('Invalid email format'),
     id: z.number().int().positive().optional(),
     name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
-    password_hash: z.string().optional(),
     updated_at: z.string().datetime().optional(),
 });
 
 export const CreateUserSchema = UserSchema.omit({
     created_at: true,
     id: true,
-    password_hash: true,
     updated_at: true,
 });
 export const UpdateUserSchema = CreateUserSchema.partial();
@@ -21,39 +19,6 @@ export const UpdateUserSchema = CreateUserSchema.partial();
 export type User = z.infer<typeof UserSchema>;
 export type CreateUser = z.infer<typeof CreateUserSchema>;
 export type UpdateUser = z.infer<typeof UpdateUserSchema>;
-
-// 認証関連のスキーマ
-export const RegisterSchema = z.object({
-    email: z.string().email('Invalid email format'),
-    name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-});
-
-export const LoginSchema = z.object({
-    email: z.string().email('Invalid email format'),
-    password: z.string().min(1, 'Password is required'),
-});
-
-export const RefreshTokenSchema = z.object({
-    refreshToken: z.string().min(1, 'Refresh token is required'),
-});
-
-export const LogoutSchema = z.object({
-    refreshToken: z.string().min(1, 'Refresh token is required'),
-});
-
-export const ChangePasswordSchema = z.object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z
-        .string()
-        .min(8, 'New password must be at least 8 characters'),
-});
-
-export type RegisterInput = z.infer<typeof RegisterSchema>;
-export type LoginInput = z.infer<typeof LoginSchema>;
-export type RefreshTokenInput = z.infer<typeof RefreshTokenSchema>;
-export type LogoutInput = z.infer<typeof LogoutSchema>;
-export type ChangePasswordInput = z.infer<typeof ChangePasswordSchema>;
 
 // API レスポンス用のスキーマ
 export const ApiResponseSchema = z.object({

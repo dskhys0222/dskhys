@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { runQuery } from '../database/connection.js';
-import { db } from '../database/db-instance.js';
 import {
     deleteListItem,
     findAllListItemsByOwnerId,
@@ -8,43 +7,6 @@ import {
     insertListItem,
     updateListItem,
 } from './listItemsRepository.js';
-
-/**
- * テスト用データベースの初期化
- */
-const initTestDatabase = async (): Promise<void> => {
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-
-    await runQuery(`
-    CREATE TABLE IF NOT EXISTS list_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      owner_id INTEGER NOT NULL,
-      key TEXT NOT NULL UNIQUE,
-      data TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE
-    )
-  `).match(
-        () => {},
-        (error) => {
-            throw error;
-        }
-    );
-};
 
 /**
  * テスト用データベースのクリーンアップ
@@ -59,33 +21,28 @@ const cleanTestDatabase = async (): Promise<void> => {
 };
 
 /**
- * テスト用データベース接続を閉じる
+ * owner_id には外部キー制約があるので、使う ID のユーザーを用意する
  */
-const closeTestDatabase = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        db.close((err) => {
-            if (err) {
-                reject(err);
-                return;
+const ensureUsers = async (ids: number[]): Promise<void> => {
+    for (const id of ids) {
+        await runQuery(
+            'INSERT OR IGNORE INTO users (id, name, email) VALUES (?, ?, ?)',
+            [id, `User ${id}`, `user${id}@example.test`]
+        ).match(
+            () => {},
+            (error) => {
+                throw error;
             }
-            resolve();
-        });
-    });
+        );
+    }
 };
 
 describe('ListItems Repository', () => {
     const testOwnerId = 1;
 
-    beforeAll(async () => {
-        await initTestDatabase();
-    });
-
     beforeEach(async () => {
         await cleanTestDatabase();
-    });
-
-    afterAll(async () => {
-        await closeTestDatabase();
+        await ensureUsers([testOwnerId, 2, 999]);
     });
 
     describe('insertListItem', () => {

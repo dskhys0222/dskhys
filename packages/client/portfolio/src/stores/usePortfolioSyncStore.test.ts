@@ -44,8 +44,8 @@ describe('usePortfolioSyncStore', () => {
         useMFDataStore.setState({
             mfData: null,
             encryptionKey: 'test-encryption-key',
-            accessToken: 'expired-token',
-            refreshToken: 'refresh-token',
+            isAuthenticated: true,
+            email: 'me@example.com',
             isLoading: false,
             error: null,
             mappings: [],
@@ -61,37 +61,53 @@ describe('usePortfolioSyncStore', () => {
         vi.unstubAllGlobals();
     });
 
-    it('401時にアクセストークンをリフレッシュして再試行する', async () => {
-        const fetchMock = vi
-            .fn()
-            .mockResolvedValueOnce(
+    it('セッション Cookie を付けて送信する', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ message: 'ok' }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        await usePortfolioSyncStore.getState().push();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock.mock.calls[0] ?? [];
+        expect(url).toBe('https://example.com/api/portfolio/snapshot');
+        expect(init?.credentials).toBe('include');
+        expect(usePortfolioSyncStore.getState().syncError).toBeNull();
+    });
+
+    it('401 ならログアウト状態にしてエラーを表示する', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(
                 new Response(JSON.stringify({ error: 'unauthorized' }), {
                     status: 401,
                     headers: { 'Content-Type': 'application/json' },
                 })
             )
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ message: 'ok' }), {
-                    status: 200,
-                    headers: { 'Content-Type': 'application/json' },
-                })
-            );
-
-        vi.stubGlobal('fetch', fetchMock);
-
-        const refreshSpy = vi
-            .spyOn(useMFDataStore.getState(), 'refreshAccessToken')
-            .mockImplementation(async () => {
-                useMFDataStore.setState({ accessToken: 'fresh-token' });
-                return true;
-            });
+        );
 
         await usePortfolioSyncStore.getState().push();
 
-        expect(refreshSpy).toHaveBeenCalledWith('https://example.com');
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-        const retryHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Headers;
-        expect(retryHeaders.get('Authorization')).toBe('Bearer fresh-token');
-        expect(usePortfolioSyncStore.getState().syncError).toBeNull();
+        expect(useMFDataStore.getState().isAuthenticated).toBe(false);
+        expect(usePortfolioSyncStore.getState().syncError).toContain(
+            '再度ログイン'
+        );
+    });
+
+    it('未ログインなら送信しない', async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        useMFDataStore.setState({ isAuthenticated: false });
+
+        await usePortfolioSyncStore.getState().push();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(usePortfolioSyncStore.getState().syncError).toBe(
+            '認証されていません'
+        );
     });
 });

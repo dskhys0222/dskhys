@@ -1,7 +1,10 @@
 import type { Router as ExpressRouter } from 'express';
 import { Router } from 'express';
 import { err, ok } from 'neverthrow';
-import { authenticate } from '../middleware/authenticate.js';
+import {
+    authenticate,
+    authenticateWithApiKey,
+} from '../middleware/authenticate.js';
 import {
     findEncryptedPortfolioByUserId,
     upsertEncryptedPortfolio,
@@ -27,11 +30,11 @@ export const portfolioRoutes: ExpressRouter = Router();
 
 /**
  * POST /api/portfolio/encrypted - 暗号化ポートフォリオデータを登録
- * 認証必須
+ * 認証必須（mf-scraper から API キーでも呼べる）
  */
 portfolioRoutes.post(
     '/encrypted',
-    authenticate,
+    authenticateWithApiKey,
     asyncHandler((req, res) => {
         const userId = req.user?.userId;
         if (!userId) {

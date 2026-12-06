@@ -14,9 +14,12 @@ portfolio アプリにマネーフォワードから取得した評価額デー�
 interface MFSyncConfig {
     apiUrl: string; // APIサーバーのURL
     encryptionKey: string; // 暗号化キー（64文字の16進数）
-    accessToken?: string; // JWTアクセストークン
-    refreshToken?: string; // リフレッシュトークン
 }
+```
+
+認証はパスキーで行い、セッションは API ドメインの httpOnly Cookie で持ちます（トークンはクライアントに保存しません）。詳しくは [認証フロー](../認証フロー.md) を参照してください。
+
+```
 ```
 
 #### 1.2 設定画面（`/settings`）
@@ -25,9 +28,11 @@ interface MFSyncConfig {
 
 ##### ログイン・ログアウト
 
-- メールアドレス・パスワード入力
-- ログイン状態の表示
+- 「パスキーでログイン」ボタン
+- ログイン状態（メールアドレス）の表示
 - ログアウトボタン（ログイン済み時）
+- パスキーの一覧・追加・削除（ログイン済み時）
+- mf-scraper 用 API キーの発行・削除（ログイン済み時）
 
 ##### 最終更新情報
 
@@ -45,10 +50,9 @@ interface MFSyncConfig {
 
 ```typescript
 // APIクライアント
+// GET /api/portfolio/encrypted を credentials: 'include'（セッション Cookie）で呼ぶ
 interface MFApiClient {
-    login(email: string, password: string): Promise<void>;
     getEncryptedPortfolio(): Promise<EncryptedPortfolioData>;
-    refreshAccessToken(): Promise<void>;
 }
 
 interface EncryptedPortfolioData {
@@ -163,8 +167,8 @@ interface MFDataStore {
     // 状態
     mfData: MFPortfolioData | null;
     syncConfig: MFSyncConfig;
-    accessToken: string | null;
-    refreshToken: string | null;
+    isAuthenticated: boolean; // 最後に確認したログイン状態（オフライン表示用）
+    email: string | null;
     encryptionKey: string;
     isLoading: boolean;
     isConfigured: boolean;
@@ -174,13 +178,11 @@ interface MFDataStore {
     saveSyncConfig: (config: Partial<MFSyncConfig>) => void;
     loadEncryptionKey: () => void;
     loadSyncConfig: () => void;
-    loadTokens: () => void;
-    login: (
-        apiUrl: string,
-        email: string,
-        password: string
-    ) => Promise<boolean>;
-    logout: () => void;
+    loadAuthState: () => void;
+    signInWithPasskey: (apiUrl: string) => Promise<boolean>;
+    refreshSession: (apiUrl: string) => Promise<void>; // get-session で状態を合わせる
+    logout: (apiUrl: string) => Promise<void>;
+    markSignedOut: () => void; // 401 を受けたとき
     fetchAndDecrypt: () => Promise<MFPortfolioData | null>;
     applySync: () => void; // ストアの銘柄にMFデータを反映
 }
@@ -207,8 +209,7 @@ interface StocksStore {
 - `portfolio-stocks`: Stock[]
 - `mf-sync-config`: MFSyncConfig
 - `mf-encryption-key`: string
-- `mf-access-token`: string
-- `mf-refresh-token`: string
+- `portfolio-auth-state`: { isAuthenticated, email }（表示用。認証情報そのものは含まない）
 
 #### 6.2 セキュリティ考慮
 

@@ -14,12 +14,11 @@ let autoSyncScheduledVersion: string | null = null;
  */
 export function useAutoSync(): void {
     const dataVersion = useAutoSyncTriggerStore((s) => s.dataVersion);
-    const accessToken = useMFDataStore((s) => s.accessToken);
+    const isAuthenticated = useMFDataStore((s) => s.isAuthenticated);
     const encryptionKey = useMFDataStore((s) => s.encryptionKey);
     const push = usePortfolioSyncStore((s) => s.push);
     const isSyncing = usePortfolioSyncStore((s) => s.isSyncing);
 
-    const isAuthenticated = accessToken !== '';
     const hasKey = encryptionKey !== '';
 
     const hasMountedRef = useRef(false);
