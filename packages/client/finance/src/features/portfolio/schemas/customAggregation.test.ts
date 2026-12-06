@@ -32,6 +32,10 @@ describe('toAssignmentKey', () => {
         expect(key).toMatch(/^s[0-9a-f]+$/);
         expect(key).not.toBe(toAssignmentKey(`${stockId}x`));
     });
+
+    it('不正なサロゲートを含む ID 同士でも別のキーにする', () => {
+        expect(toAssignmentKey('\uD800')).not.toBe(toAssignmentKey('\uD801'));
+    });
 });
 
 describe('customAggregationSchema', () => {

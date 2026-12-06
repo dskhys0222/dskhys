@@ -153,12 +153,12 @@ export function CustomAggregationForm({
         ) {
             return;
         }
-        onSubmit(
-            toCustomAggregation(
-                values,
-                stocks.map((stock) => stock.id)
-            )
-        );
+        // 一覧にない銘柄（銘柄だけのインポートなどで一時的に消えたもの）の既存の割り当ても残す
+        const stockIds = new Set([
+            ...stocks.map((stock) => stock.id),
+            ...(aggregation?.stockAssignments ?? []).map((s) => s.stockId),
+        ]);
+        onSubmit(toCustomAggregation(values, [...stockIds]));
     });
 
     const attributesError = errors.attributes?.root?.message;

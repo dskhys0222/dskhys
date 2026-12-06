@@ -9,12 +9,15 @@ import type {
  *
  * React Hook Form はフィールド名の `.` や `[` をパスの区切りとして扱うため、
  * `Apple Inc._SBI` のような ID をそのまま使うとネストしたオブジェクトになってしまう。
- * 区切り文字を含まない16進表記に変換して使う
+ * 区切り文字を含まない16進表記（UTF-16 のコード単位ごとに4桁）に変換して使う。
+ * 不正なサロゲートを含む ID でも別の ID と同じキーにならないよう、UTF-8 ではなくコード単位をそのまま使う
  */
 export function toAssignmentKey(stockId: string): string {
-    return `s${Array.from(new TextEncoder().encode(stockId), (byte) =>
-        byte.toString(16).padStart(2, '0')
-    ).join('')}`;
+    let key = 's';
+    for (let i = 0; i < stockId.length; i++) {
+        key += stockId.charCodeAt(i).toString(16).padStart(4, '0');
+    }
+    return key;
 }
 
 /**
@@ -90,7 +93,7 @@ export type CustomAggregationFormValues = z.output<CustomAggregationSchema>;
 
 /**
  * フォームの値をストアに保存する形に変換する
- * @param stockIds 現在登録されている銘柄 ID（削除された銘柄の割り当ては保存しない）
+ * @param stockIds 割り当てを保存する銘柄 ID（ここにない銘柄の割り当ては保存しない）
  */
 export function toCustomAggregation(
     values: CustomAggregationFormValues,

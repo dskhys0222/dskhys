@@ -434,15 +434,8 @@ function EncryptionKeySettings() {
     const trimmed = draft.trim();
     const isDirty = trimmed !== encryptionKey;
 
+    // 生成しただけでは保存しないため、確認は保存時に行う
     const onGenerate = () => {
-        if (
-            encryptionKey &&
-            !confirm(
-                '新しいキーを生成すると、今のキーで暗号化されたサーバー上のデータは読めなくなります。続けますか？'
-            )
-        ) {
-            return;
-        }
         setValue('encryptionKey', generateEncryptionKey(), {
             shouldValidate: true,
         });
@@ -450,6 +443,18 @@ function EncryptionKeySettings() {
     };
 
     const onSave = handleSubmit((values) => {
+        // Enter キーでの送信でも、今のキーを誤って置き換えたり削除したりしないよう確認する
+        if (
+            encryptionKey &&
+            values.encryptionKey !== encryptionKey &&
+            !confirm(
+                values.encryptionKey === ''
+                    ? '暗号化キーを削除すると、サーバー上のデータを同期できなくなります。削除しますか？'
+                    : 'キーを変更すると、今のキーで暗号化されたサーバー上のデータは読めなくなります。変更しますか？'
+            )
+        ) {
+            return;
+        }
         setEncryptionKey(values.encryptionKey);
         setSaved(true);
     });
