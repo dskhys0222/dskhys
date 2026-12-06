@@ -40,6 +40,9 @@ function CashFlowPage() {
                 onCardClick={(id) =>
                     navigate({ to: `/cash-flow/income/${id}` })
                 }
+                onEdit={(id) =>
+                    navigate({ to: `/cash-flow/income/${id}/edit` })
+                }
                 onRemove={removeIncomeItem}
             />
 
@@ -50,6 +53,9 @@ function CashFlowPage() {
                 onAdd={() => navigate({ to: '/cash-flow/expense/add' })}
                 onCardClick={(id) =>
                     navigate({ to: `/cash-flow/expense/${id}` })
+                }
+                onEdit={(id) =>
+                    navigate({ to: `/cash-flow/expense/${id}/edit` })
                 }
                 onRemove={removeExpenseItem}
             />

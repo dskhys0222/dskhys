@@ -11,6 +11,7 @@ interface SubscriptionTableProps {
     onRemove: (id: string) => void;
     onAdd: () => void;
     onCardClick?: (id: string) => void;
+    onEdit?: (id: string) => void;
     onMove?: (id: string) => void;
     moveButtonLabel?: string;
     onReorder?: (items: SubscriptionItem[]) => void;
@@ -23,6 +24,7 @@ export function SubscriptionTable({
     onRemove,
     onAdd,
     onCardClick,
+    onEdit,
     onMove,
     moveButtonLabel = '移動',
     onReorder,
@@ -51,6 +53,22 @@ export function SubscriptionTable({
         return category
             ? { bgColor: category.bgColor, borderColor: category.borderColor }
             : { bgColor: '#B0BEC5', borderColor: '#90A4AE' };
+    };
+
+    const openDetail = (id: string) => {
+        if (onCardClick) {
+            onCardClick(id);
+        } else {
+            navigate({ to: `/subscription/${id}` });
+        }
+    };
+
+    const openEdit = (id: string) => {
+        if (onEdit) {
+            onEdit(id);
+        } else {
+            navigate({ to: `/subscription/${id}/edit` });
+        }
     };
 
     const formatPrice = (price: number) => {
@@ -351,24 +369,14 @@ export function SubscriptionTable({
                                         onTouchEnd={(e) =>
                                             handleTouchEnd(e, item.id)
                                         }
-                                        onClick={() => {
-                                            if (onCardClick) {
-                                                onCardClick(item.id);
-                                            } else {
-                                                navigate({
-                                                    to: `/subscription/${item.id}`,
-                                                });
-                                            }
-                                        }}
+                                        onClick={() => openDetail(item.id)}
                                         onKeyDown={(e) => {
                                             if (
                                                 e.key === 'Enter' ||
                                                 e.key === ' '
                                             ) {
                                                 e.preventDefault();
-                                                navigate({
-                                                    to: `/subscription/${item.id}`,
-                                                });
+                                                openDetail(item.id);
                                             }
                                         }}
                                     >
@@ -471,7 +479,17 @@ export function SubscriptionTable({
                                                 </div>
                                             </td>
                                             <td className={tableStyles.td}>
-                                                {item.name}
+                                                <button
+                                                    type="button"
+                                                    className={
+                                                        tableStyles.nameLink
+                                                    }
+                                                    onClick={() =>
+                                                        openDetail(item.id)
+                                                    }
+                                                >
+                                                    {item.name}
+                                                </button>
                                             </td>
                                             <td
                                                 className={`${tableStyles.td} ${tableStyles.price}`}
@@ -508,6 +526,17 @@ export function SubscriptionTable({
                                                         gap: '0.25rem',
                                                     }}
                                                 >
+                                                    <button
+                                                        type="button"
+                                                        className={
+                                                            tableStyles.editButton
+                                                        }
+                                                        onClick={() =>
+                                                            openEdit(item.id)
+                                                        }
+                                                    >
+                                                        編集
+                                                    </button>
                                                     {onMove && (
                                                         <button
                                                             type="button"

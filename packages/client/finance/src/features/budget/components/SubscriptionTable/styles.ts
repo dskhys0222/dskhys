@@ -127,6 +127,32 @@ export const tableStyles = {
             backgroundColor: 'red.600',
         },
     }),
+    editButton: css({
+        paddingInline: '2',
+        paddingBlock: '1',
+        backgroundColor: 'gray.600',
+        color: 'white',
+        border: 'none',
+        borderRadius: 'sm',
+        cursor: 'pointer',
+        fontSize: { base: '0.65rem', md: 'xs' },
+        fontWeight: '500',
+        _hover: {
+            backgroundColor: 'gray.700',
+        },
+    }),
+    nameLink: css({
+        padding: 0,
+        background: 'none',
+        border: 'none',
+        color: 'blue.600',
+        cursor: 'pointer',
+        textAlign: 'left',
+        font: 'inherit',
+        _hover: {
+            textDecoration: 'underline',
+        },
+    }),
     moveButton: css({
         paddingInline: '2',
         paddingBlock: '1',
