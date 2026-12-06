@@ -4,17 +4,17 @@
 
 ## 同期対象
 
-| 区分 | データ | 保存場所（クライアント） |
-| --- | --- | --- |
-| 家計簿 | 予算項目 | `budget-store` |
-| 家計簿 | 予算の残高 | 予算項目名をキーにした localStorage |
-| 家計簿 | 予算の増減履歴 | `budget:history:<予算項目名>` |
-| 家計簿 | 支出・収入 | `expense-store` / `income-store` |
-| 家計簿 | サブスク（契約中・候補） | `active-subscription-store` / `subscription-candidate-store` |
-| ポートフォリオ | 銘柄 | `portfolio-stocks` |
-| ポートフォリオ | カスタム集計 | `portfolio-custom-aggregations` |
-| ポートフォリオ | 設定 | `portfolio-settings` |
-| ポートフォリオ | マネーフォワード連携のマッピング | `portfolio-mf-mappings` |
+| 区分           | データ                           | 保存場所（クライアント）                                     |
+| -------------- | -------------------------------- | ------------------------------------------------------------ |
+| 家計簿         | 予算項目                         | `budget-store`                                               |
+| 家計簿         | 予算の残高                       | 予算項目名をキーにした localStorage                          |
+| 家計簿         | 予算の増減履歴                   | `budget:history:<予算項目名>`                                |
+| 家計簿         | 支出・収入                       | `expense-store` / `income-store`                             |
+| 家計簿         | サブスク（契約中・候補）         | `active-subscription-store` / `subscription-candidate-store` |
+| ポートフォリオ | 銘柄                             | `portfolio-stocks`                                           |
+| ポートフォリオ | カスタム集計                     | `portfolio-custom-aggregations`                              |
+| ポートフォリオ | 設定                             | `portfolio-settings`                                         |
+| ポートフォリオ | マネーフォワード連携のマッピング | `portfolio-mf-mappings`                                      |
 
 同期しないもの: API URL・暗号化キー・ログイン状態（端末ごとの設定）、マネーフォワードの取得データ（mf-scraper がサーバーに直接保存する）。
 
@@ -24,9 +24,9 @@
 
 - `GET`: `{ iv, data, tag, revision, updatedAt }`。なければ 404
 - `PUT`: `{ iv, data, tag, baseRevision }`
-  - `baseRevision` がサーバーの `revision` と一致すれば保存し、`revision` を 1 増やして返す
-  - `baseRevision` が `null` のときは、スナップショットがまだない場合だけ作成する（`revision = 1`）
-  - 条件に合わなければ 409 と、サーバーの最新スナップショット（`iv, data, tag, revision`）を返す
+    - `baseRevision` がサーバーの `revision` と一致すれば保存し、`revision` を 1 増やして返す
+    - `baseRevision` が `null` のときは、スナップショットがまだない場合だけ作成する（`revision = 1`）
+    - 条件に合わなければ 409 と、サーバーの最新スナップショット（`iv, data, tag, revision`）を返す
 - `DELETE`: 削除
 
 `data` はクライアントで AES-256-GCM 暗号化した次の JSON。
@@ -44,10 +44,10 @@
 
 - データを変更すると「未送信の変更あり」になり、2 秒後に自動で送信する
 - 起動時・画面に戻ったとき・オンラインに戻ったときにサーバーと同期する
-  - サーバーのリビジョンが同じ: 未送信の変更があれば送信
-  - サーバーが新しく、未送信の変更がない（またはこの端末が空）: サーバーのデータを取り込む
-  - サーバーが新しく、未送信の変更もある: 競合として、設定画面でどちらを残すか選ぶ
-  - 一度も同期していない端末にデータがある場合は、未送信の変更として扱う
+    - サーバーのリビジョンが同じ: 未送信の変更があれば送信
+    - サーバーが新しく、未送信の変更がない（またはこの端末が空）: サーバーのデータを取り込む
+    - サーバーが新しく、未送信の変更もある: 競合として、設定画面でどちらを残すか選ぶ
+    - 一度も同期していない端末にデータがある場合は、未送信の変更として扱う
 - 設定画面の「サーバーから復元」で、この端末のデータをサーバーのデータで上書きできる
 
 ## 旧形式からの移行
