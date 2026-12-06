@@ -1,6 +1,7 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
+import { StorageMigrationError } from './components/StorageMigrationError';
 import { migrateLegacyAmountKeys } from './features/budget/storage';
 import { useBudgetStore } from './features/budget/store/budgetStore';
 import {
@@ -11,13 +12,15 @@ import {
 } from './features/portfolio/stores';
 import { routeTree } from './routeTree.gen';
 
-// 予算の残高を旧形式のキー（項目名そのもの）から budget:amount:<項目名> に移す（端末ごとに一度だけ）
+// 予算の残高を旧形式のキー（項目名そのもの）から budget:amount:<項目名> に移す（端末ごとに一度だけ）。
+// 書き込みに失敗したら通常の画面は出さない（新しいキーにない残高を 0 として表示・編集してしまうため）
+let migrationFailed = false;
 try {
     migrateLegacyAmountKeys(
         useBudgetStore.getState().items.map((item) => item.name)
     );
 } catch (error) {
-    // localStorage が使えない環境では移行しない（次回起動時にやり直す）
+    migrationFailed = true;
     console.error('Failed to migrate budget amount keys:', error);
 }
 
@@ -50,7 +53,11 @@ if (rootElement && !rootElement.innerHTML) {
     const root = ReactDOM.createRoot(rootElement);
     root.render(
         <StrictMode>
-            <RouterProvider router={router} />
+            {migrationFailed ? (
+                <StorageMigrationError />
+            ) : (
+                <RouterProvider router={router} />
+            )}
         </StrictMode>
     );
 }

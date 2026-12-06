@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    AMOUNT_MIGRATION_DONE,
     AMOUNT_MIGRATION_FLAG_KEY,
     amountStorageKey,
     historyStorageKey,
@@ -37,7 +38,9 @@ describe('migrateLegacyAmountKeys', () => {
         expect(localStorage.getItem(amountStorageKey('未使用'))).toBeNull();
         expect(localStorage.getItem('食費')).toBeNull();
         expect(localStorage.getItem('旅行')).toBeNull();
-        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).toBe('1');
+        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).toBe(
+            AMOUNT_MIGRATION_DONE
+        );
     });
 
     it('should run only once per device', () => {
@@ -116,5 +119,63 @@ describe('migrateLegacyAmountKeys', () => {
         expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
             '20'
         );
+    });
+
+    it('should still migrate when an item named like the migration key holds a legacy amount', () => {
+        localStorage.setItem(AMOUNT_MIGRATION_FLAG_KEY, '3000');
+        localStorage.setItem('食費', '100');
+
+        migrateLegacyAmountKeys([AMOUNT_MIGRATION_FLAG_KEY, '食費']);
+
+        expect(
+            localStorage.getItem(amountStorageKey(AMOUNT_MIGRATION_FLAG_KEY))
+        ).toBe('3000');
+        expect(localStorage.getItem(amountStorageKey('食費'))).toBe('100');
+        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).toBe(
+            AMOUNT_MIGRATION_DONE
+        );
+    });
+
+    it('should resume from the saved original amounts when a write fails midway', () => {
+        localStorage.setItem('Y', '10');
+        localStorage.setItem('budget:amount:Y', '20');
+        const names = ['Y', 'budget:amount:Y'];
+        const setItem = Storage.prototype.setItem;
+        const spy = vi
+            .spyOn(Storage.prototype, 'setItem')
+            .mockImplementation(function (this: Storage, key, value) {
+                if (key === amountStorageKey('budget:amount:Y')) {
+                    throw new DOMException('full', 'QuotaExceededError');
+                }
+                setItem.call(this, key, value);
+            });
+
+        expect(() => migrateLegacyAmountKeys(names)).toThrow();
+        // Y の新キーへの書き込みで、項目 budget:amount:Y の旧残高 20 は上書きされている
+        expect(localStorage.getItem('budget:amount:Y')).toBe('10');
+        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).not.toBe(
+            AMOUNT_MIGRATION_DONE
+        );
+
+        spy.mockRestore();
+        migrateLegacyAmountKeys(names);
+
+        expect(localStorage.getItem(amountStorageKey('Y'))).toBe('10');
+        expect(localStorage.getItem(amountStorageKey('budget:amount:Y'))).toBe(
+            '20'
+        );
+        expect(localStorage.getItem(AMOUNT_MIGRATION_FLAG_KEY)).toBe(
+            AMOUNT_MIGRATION_DONE
+        );
+    });
+
+    it('should do nothing when storage cannot be read', () => {
+        const storage = {
+            getItem: () => {
+                throw new DOMException('denied', 'SecurityError');
+            },
+        } as unknown as Storage;
+
+        expect(() => migrateLegacyAmountKeys(['食費'], storage)).not.toThrow();
     });
 });

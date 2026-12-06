@@ -12,8 +12,20 @@ export const amountStorageKey = (name: string) => `${AMOUNT_KEY_PREFIX}${name}`;
 export const historyStorageKey = (name: string) =>
     `${HISTORY_KEY_PREFIX}${name}`;
 
-/** 残高キーの移行を済ませたことを記録するキー（どちらの接頭辞にも当たらない） */
+/**
+ * 残高キーの移行の状態を記録するキー（どちらの接頭辞にも当たらない）。
+ * 値は完了なら {@link AMOUNT_MIGRATION_DONE}、途中なら {@link PendingMigration} の JSON。
+ * 旧形式ではこの名前の予算項目の残高（整数の文字列）が入っていることもあるので、それとは区別して読む。
+ */
 export const AMOUNT_MIGRATION_FLAG_KEY = 'budget:amount-keys-migrated';
+/** 移行完了を表す値。整数ではないので、旧形式の残高とは取り違えない */
+export const AMOUNT_MIGRATION_DONE = 'done:v1';
+
+/** 移行途中の記録。上書きする前の旧残高を持っておき、途中で失敗しても同じ入力でやり直せるようにする */
+interface PendingMigration {
+    v: 1;
+    pending: Array<[name: string, amount: number | null]>;
+}
 
 /**
  * 予算項目名と衝突しうる、アプリが使っているほかの localStorage のキー。
@@ -43,44 +55,87 @@ const parseLegacyAmount = (raw: string | null): number | null => {
     return Number.isSafeInteger(value) ? value : null;
 };
 
+const parsePendingMigration = (
+    raw: string | null
+): Map<string, number | null> | null => {
+    if (raw === null || !raw.startsWith('{')) return null;
+    try {
+        const parsed = JSON.parse(raw) as Partial<PendingMigration>;
+        if (parsed.v !== 1 || !Array.isArray(parsed.pending)) return null;
+        const amounts = new Map<string, number | null>();
+        for (const entry of parsed.pending) {
+            if (!Array.isArray(entry) || typeof entry[0] !== 'string') continue;
+            const amount = entry[1];
+            amounts.set(
+                entry[0],
+                typeof amount === 'number' && Number.isSafeInteger(amount)
+                    ? amount
+                    : null
+            );
+        }
+        return amounts;
+    } catch {
+        return null;
+    }
+};
+
 /**
  * 項目名をそのままキーにしていた旧形式の残高を `budget:amount:<項目名>` に移す。端末ごとに一度だけ行う。
  *
  * - 旧キーの値が整数のときだけ残高とみなす（衝突して履歴やストアの JSON が入っている場合は移さない）
  * - 旧キーは、ほかのデータのキーでもありうるもの（ストアのキー・`budget:` で始まるキー）は消さない
+ * - 書き込む前に旧残高を移行状態のキーに保存し、途中で失敗したら次回はそれを使ってやり直す
+ *
+ * localStorage が読めない環境では何もしない。書き込みに失敗したときは例外を投げる（移行は完了扱いにしない）。
  *
  * @param names 予算項目名の一覧（`budget-store` から読み込んだもの）
  */
 export function migrateLegacyAmountKeys(
     names: readonly string[],
-    storage: Storage = localStorage
+    storage?: Storage
 ): void {
-    if (storage.getItem(AMOUNT_MIGRATION_FLAG_KEY) !== null) return;
+    let target: Storage;
+    let state: string | null;
+    try {
+        target = storage ?? localStorage;
+        state = target.getItem(AMOUNT_MIGRATION_FLAG_KEY);
+    } catch {
+        // 保存領域が使えないなら、移すデータもない
+        return;
+    }
+    if (state === AMOUNT_MIGRATION_DONE) return;
 
-    const uniqueNames = [...new Set(names)];
-    // 書き込む前にすべて読んでおく（項目名が `budget:amount:Y` のとき、その旧キーは項目 Y の新キーと同じため）
-    const legacyAmounts = new Map(
-        uniqueNames.map((name) => [
+    // 書き込む前にすべて読んでおく（項目名が `budget:amount:Y` のとき、その旧キーは項目 Y の新キーと同じため）。
+    // やり直しのときは、前回上書きする前に保存しておいた値を使う
+    const saved = parsePendingMigration(state);
+    const legacyAmounts = new Map<string, number | null>();
+    for (const name of names) {
+        if (legacyAmounts.has(name)) continue;
+        legacyAmounts.set(
             name,
-            parseLegacyAmount(storage.getItem(name)),
-        ])
-    );
+            saved?.has(name)
+                ? (saved.get(name) ?? null)
+                : parseLegacyAmount(target.getItem(name))
+        );
+    }
+
+    const pending: PendingMigration = { v: 1, pending: [...legacyAmounts] };
+    target.setItem(AMOUNT_MIGRATION_FLAG_KEY, JSON.stringify(pending));
 
     for (const [name, amount] of legacyAmounts) {
         const key = amountStorageKey(name);
         if (amount !== null) {
-            storage.setItem(key, String(amount));
+            target.setItem(key, String(amount));
+            // 空き容量を増やしながら進めるよう、移したらすぐ旧キーを消す。
+            // ストアのキーと `budget:` で始まるキー（ほかの項目の新キー・履歴キー・移行状態のキー）は消さない
+            if (!RESERVED_KEYS.has(name) && !name.startsWith('budget:')) {
+                target.removeItem(name);
+            }
         } else if (legacyAmounts.has(key)) {
             // 新キーに入っているのは別の項目（名前が `budget:amount:<name>`）の旧残高なので、この項目の残高ではない
-            storage.removeItem(key);
+            target.removeItem(key);
         }
     }
 
-    for (const [name, amount] of legacyAmounts) {
-        if (amount === null) continue;
-        if (RESERVED_KEYS.has(name) || name.startsWith('budget:')) continue;
-        storage.removeItem(name);
-    }
-
-    storage.setItem(AMOUNT_MIGRATION_FLAG_KEY, '1');
+    target.setItem(AMOUNT_MIGRATION_FLAG_KEY, AMOUNT_MIGRATION_DONE);
 }
