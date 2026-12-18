@@ -11,9 +11,10 @@
     winget install -e --source winget --id OpenJS.NodeJS.LTS
     node -v
     ```
-2. pnpmを有効化する
+2. pnpmを有効化する（Node.js 25 以降は Corepack が同梱されないため、先に入れる）
 
     ```ps1
+    npm install -g corepack
     corepack enable
     corepack install
     pnpm -v
