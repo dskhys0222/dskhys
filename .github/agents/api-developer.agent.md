@@ -18,7 +18,7 @@ DO NOT modify files outside `packages/server/api/`.
 
 ## Tech Stack
 
-- Express 5 + TypeScript on Node.js 24
+- Express 5 + TypeScript on Node.js 26
 - SQLite via node:sqlite (raw, parameterized queries — no ORM; foreign keys enforced)
 - Zod 4 for validation (`safeParse` only)
 - Better Auth for authentication (passkey only, session cookie; API key for mf-scraper upload)

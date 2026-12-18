@@ -20,6 +20,7 @@ updates:
               patterns:
                   - "*"
 
+    # Docker イメージの Node.js は package.json の engines.node（26 系）に合わせるため、メジャー更新は除外する
     - package-ecosystem: "docker"
       directories:
           - "/deployment"
@@ -33,12 +34,15 @@ updates:
           - "dskhys0222"
       cooldown:
           default-days: 7
+      ignore:
+          - dependency-name: "node"
+            update-types: ["version-update:semver-major"]
       groups:
           docker:
               patterns:
                   - "*"
 
-    # devcontainer の Node.js は package.json の engines.node（24 系）に合わせるため、メジャー更新は除外する
+    # devcontainer の Node.js は package.json の engines.node（26 系）に合わせるため、メジャー更新は除外する
     - package-ecosystem: "docker"
       directory: "/.devcontainer"
       schedule:
