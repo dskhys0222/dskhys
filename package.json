@@ -2,7 +2,7 @@
     "name": "dskhys",
     "private": true,
     "engines": {
-        "node": "24",
+        "node": "26",
         "npm": "npmではなくpnpmを使用してください",
         "pnpm": "12"
     },

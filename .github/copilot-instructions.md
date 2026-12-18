@@ -21,7 +21,7 @@ packages/
 
 ### Server (`packages/server/api`)
 
-- Runtime: Node.js 24
+- Runtime: Node.js 26
 - Framework: Express 5
 - Database: SQLite via node:sqlite (raw, no ORM)
 - Validation: Zod 4

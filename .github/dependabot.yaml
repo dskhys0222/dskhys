@@ -38,7 +38,7 @@ updates:
               patterns:
                   - "*"
 
-    # devcontainer の Node.js は package.json の engines.node（24 系）に合わせるため、メジャー更新は除外する
+    # devcontainer の Node.js は package.json の engines.node（26 系）に合わせるため、メジャー更新は除外する
     - package-ecosystem: "docker"
       directory: "/.devcontainer"
       schedule:
