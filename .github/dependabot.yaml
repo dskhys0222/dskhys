@@ -21,7 +21,9 @@ updates:
                   - "*"
 
     - package-ecosystem: "docker"
-      directory: "/deployment"
+      directories:
+          - "/deployment"
+          - "/packages/client/mf-scraper/docker"
       schedule:
           interval: "daily"
           time: "09:00"
@@ -33,6 +35,42 @@ updates:
           default-days: 7
       groups:
           docker:
+              patterns:
+                  - "*"
+
+    # devcontainer の Node.js は package.json の engines.node（24 系）に合わせるため、メジャー更新は除外する
+    - package-ecosystem: "docker"
+      directory: "/.devcontainer"
+      schedule:
+          interval: "daily"
+          time: "09:00"
+          timezone: "Asia/Tokyo"
+      open-pull-requests-limit: 5
+      assignees:
+          - "dskhys0222"
+      cooldown:
+          default-days: 7
+      ignore:
+          - dependency-name: "node"
+            update-types: ["version-update:semver-major"]
+      groups:
+          devcontainer-docker:
+              patterns:
+                  - "*"
+
+    - package-ecosystem: "devcontainers"
+      directory: "/"
+      schedule:
+          interval: "daily"
+          time: "09:00"
+          timezone: "Asia/Tokyo"
+      open-pull-requests-limit: 5
+      assignees:
+          - "dskhys0222"
+      cooldown:
+          default-days: 7
+      groups:
+          devcontainers:
               patterns:
                   - "*"
 
