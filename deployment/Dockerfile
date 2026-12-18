@@ -1,5 +1,5 @@
 # 1. ビルドステージ
-FROM node:26-alpine AS builder
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ RUN pnpm --filter @dskhys/api run build
 
 
 # 2. プロダクションステージ
-FROM node:26-alpine
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 WORKDIR /app
 

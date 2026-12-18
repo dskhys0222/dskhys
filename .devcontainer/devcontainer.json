@@ -1,6 +1,16 @@
 {
     "name": "dskhys",
-    "image": "mcr.microsoft.com/devcontainers/javascript-node:4-24-bookworm",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "features": {
+        "ghcr.io/devcontainers/features/common-utils:2.7.2": {
+            "username": "node",
+            "installZsh": true,
+            "configureZshAsDefaultShell": true
+        }
+    },
+    "remoteUser": "node",
     "containerEnv": {
         "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
     },

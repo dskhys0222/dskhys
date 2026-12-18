@@ -26,7 +26,7 @@
 
 ### 開発コンテナ（GitHub Codespaces / VS Code Dev Containers）
 
-`.devcontainer/devcontainer.json` に Node.js 24 の開発コンテナを定義している。作成時に pnpm を有効化し、`pnpm install` まで行う。
+`.devcontainer/devcontainer.json` に Node.js 24（`.devcontainer/Dockerfile` でバージョン固定）の開発コンテナを定義している。作成時に pnpm を有効化し、`pnpm install` まで行う。
 
 1. GitHub のリポジトリ画面で「Code」→「Codespaces」から、確認したいブランチの Codespace を作成する（VS Code では「Dev Containers: Reopen in Container」）
 2. ターミナルで Finance クライアントを起動する
