@@ -16,7 +16,7 @@
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
-        "@hookform/resolvers": "^7.0.13",
+        "@hookform/resolvers": "^7.0.16",
         "@tanstack/react-devtools": "^0.10.15",
         "@tanstack/react-router": "^1.171.0",
         "@tanstack/react-router-devtools": "^1.167.5",
@@ -30,7 +30,7 @@
         "zustand": "^5.1.0"
     },
     "devDependencies": {
-        "@babel/core": "^8.1.5",
+        "@babel/core": "^8.1.7",
         "@pandacss/dev": "^2.7.0",
         "@pandacss/preset-base": "2.7.0",
         "@pandacss/preset-panda": "2.7.0",
@@ -44,7 +44,7 @@
         "@vitejs/plugin-basic-ssl": "^2.3.0",
         "@vitejs/plugin-react": "^6.3.1",
         "babel-plugin-react-compiler": "^1.0.0",
-        "jsdom": "^31.2.0",
+        "jsdom": "^31.3.0",
         "typescript": "^7.0.2",
         "vite": "^8.4.2",
         "vite-plugin-pwa": "^2.0.0",
