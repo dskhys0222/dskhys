@@ -37,7 +37,7 @@ services:
             - dskhys-network
 
     certbot:
-        image: certbot/certbot:v5.11.0
+        image: certbot/certbot:v5.12.0
         container_name: dskhys-certbot
         volumes:
             - certbot-certs:/etc/letsencrypt
