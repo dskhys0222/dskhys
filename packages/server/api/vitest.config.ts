@@ -19,6 +19,7 @@ export default defineConfig({
             NODE_ENV: 'test',
         },
         environment: 'node',
+        pool: 'vmForks',
         globals: true,
         include: ['**/*.test.ts'],
     },
