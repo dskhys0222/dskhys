@@ -162,6 +162,17 @@ describe('認証（Better Auth）', () => {
                 .expect(201);
         });
 
+        it('回数制限なく繰り返し使える（定期実行で止まらない）', async () => {
+            // Better Auth の既定は「24時間に10回まで」なので、それを超えて呼ぶ
+            for (let i = 0; i < 12; i++) {
+                await request(app)
+                    .post('/api/portfolio/encrypted')
+                    .set('x-api-key', key)
+                    .send(payload)
+                    .expect(201);
+            }
+        });
+
         it('他のルートには使えない', async () => {
             await request(app)
                 .get('/api/portfolio/encrypted')

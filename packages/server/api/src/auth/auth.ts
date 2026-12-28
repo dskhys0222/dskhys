@@ -71,7 +71,14 @@ export const auth = betterAuth({
             storeToken: 'hashed',
         }),
         // mf-scraper 用。キーで呼べるのは requireApiKey を付けたルートだけ
-        apiKey({ defaultPrefix: 'dskhys_', requireName: true }),
+        apiKey({
+            defaultPrefix: 'dskhys_',
+            requireName: true,
+            // 既定の「24時間に10回まで」は、最後の利用から24時間空かないと回数が戻らず、
+            // 定期実行の mf-scraper が累計10回で止まってしまうので使わない。
+            // ここで切れば、制限付きで発行済みのキーも発行し直さずに使える
+            rateLimit: { enabled: false },
+        }),
     ],
 });
 
