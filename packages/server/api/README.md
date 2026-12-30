@@ -3,7 +3,7 @@
 認証と、クライアントで暗号化したデータの保管を受け持つ REST API（`@dskhys/api`）。
 Express 5、`node:sqlite`、[Better Auth](https://www.better-auth.com)、Zod、neverthrow を使う。
 
-- [API 仕様](../../../docs/api.md)
+- [API 仕様](../../../docs/api.yaml)（OpenAPI）
 - [認証](../../../docs/auth.md)
 - [データベース](../../../docs/database.md)
 - [デプロイ](../../../docs/deployment.md)

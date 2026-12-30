@@ -61,7 +61,7 @@ pnpm mf-scraper <cmd>
 
 ## Conventions
 
-- Documentation: Markdown, in Japanese, under `docs/` (index in [README.md](../README.md)). When a change makes a document wrong, fix the document in the same PR
+- Documentation: Markdown (except API specs → OpenAPI YAML), in Japanese, under `docs/` (index in [README.md](../README.md)). When a change makes a document wrong, fix the document in the same PR
 - Document current behavior only — do not add requirement drafts, plans or implementation logs
 - Diagrams: Mermaid embedded in Markdown
 - YAML file extension: must be `.yaml` (not `.yml`)

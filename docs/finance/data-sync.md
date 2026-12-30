@@ -41,7 +41,7 @@
 
 ## API
 
-`/api/finance/snapshot`（セッション Cookie 必須）。入出力の形は [API 仕様](../api.md#finance-スナップショット) を参照
+`/api/finance/snapshot`（セッション Cookie 必須）。入出力の形は [API 仕様](../api.yaml) を参照
 
 - `GET`: `{ iv, data, tag, revision, updatedAt }`。なければ 404
 - `GET /api/finance/snapshot/revision`: `{ revision, updatedAt }`（本体は返さない）。なければ 404。定期的な更新確認用

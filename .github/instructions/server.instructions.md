@@ -12,7 +12,7 @@ applyTo: "packages/server/api/src/**/*.ts"
 - Register routers in `src/routes/index.ts`: `router.use('/finance', financeRoutes)` (mounted under `/api` in `src/app.ts`)
 - Wrap handlers in `asyncHandler` from `src/utils/errors.ts` and return a `Result` / `ResultAsync`; its error is passed to the error middleware
 - On success, send the resource itself with `res.json(...)` (no `{ data }` envelope). Errors are always `{ error: { message } }`, produced by `errorHandler`
-- Document new or changed endpoints in [docs/api.md](../../docs/api.md)
+- Document new or changed endpoints in [docs/api.yaml](../../docs/api.yaml) (OpenAPI 3.1)
 
 ## Database: SQLite via node:sqlite (raw)
 

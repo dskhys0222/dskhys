@@ -65,7 +65,7 @@ pnpm mf-scraper <script>  # @dskhys/mf-scraper
 | -------------------------------------------------- | ---------------------------------------------------------------- |
 | [システム構成](docs/architecture.md)               | 全体のつながり、データの流れ、暗号化                             |
 | [認証](docs/auth.md)                               | パスキー、ログインリンク、API キー、セキュリティ対策             |
-| [API 仕様](docs/api.md)                            | エンドポイントの一覧と入出力                                     |
+| [API 仕様](docs/api.yaml)                          | エンドポイントと入出力（OpenAPI）                                |
 | [データベース](docs/database.md)                   | ER 図とテーブルの用途                                            |
 | [デプロイ](docs/deployment.md)                     | CI/CD、Secrets、サーバーの準備、SSL 証明書                       |
 | [家計簿の仕様](docs/finance/budget.md)             | 予算・収支・サブスク                                             |

@@ -14,7 +14,7 @@ Generate all of the following files/additions:
 3. **Express route handler** in `src/routes/` — wrap in `asyncHandler`, validate with `parseSchema`, call repository, send JSON
 4. **Register the router** in `src/routes/index.ts` if it's a new router file
 5. **Supertest test** — test happy path (201/200), validation failure (400), and auth failure (401) if applicable
-6. **API document** — add the endpoint to `docs/api.md`
+6. **API document** — add the endpoint to `docs/api.yaml` (OpenAPI 3.1)
 
 Follow conventions in [server.instructions.md](../instructions/server.instructions.md):
 
