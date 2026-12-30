@@ -11,10 +11,14 @@ import {
     useStocksStore,
 } from './features/portfolio/stores';
 import { routeTree } from './routeTree.gen';
+import { initAppUpdate } from './shared/appUpdate';
 import { initTheme } from './shared/theme';
 
 // ライト・ダークの設定を反映する（端末の設定の変化にも追従する）
 initTheme();
+
+// 新しい版を取り込んだら、ヘッダーに「更新」ボタンを出す
+initAppUpdate();
 
 // ポートフォリオのストアを localStorage から初期化
 useStocksStore.getState().loadStocks();
