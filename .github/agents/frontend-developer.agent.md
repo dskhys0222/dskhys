@@ -29,14 +29,14 @@ DO NOT modify files outside `packages/client/`.
 ## Approach
 
 1. Read the existing component and store structure before making changes
-2. Place components in `src/components/`, pages in `src/routes/`, stores in `src/stores/`
+2. Place pages in `src/routes/`, feature code (components, stores, schemas) in `src/features/<feature>/`, shared UI in `src/components/`, shared logic in `src/shared/`
 3. After adding or changing Panda CSS tokens/patterns, run `pnpm <package> prepare` to regenerate `styled-system/`
 4. After implementing, run `pnpm <package> test` to verify nothing is broken
 5. Check offline behavior — do not assume the network is available
 
 ## Constraints
 
-- DO NOT use inline styles or arbitrary class names — use Panda CSS only
+- DO NOT hardcode styles inline — use Panda CSS (inline styles only for values known at runtime)
 - DO NOT use `useMemo`/`useCallback` preemptively — let React compiler handle it
-- DO NOT store async/server state in Zustand
+- DO NOT forget `markChanged()` when changing synced data (see `docs/finance/data-sync.md`)
 - DO NOT break PWA offline functionality — test with DevTools Network Offline

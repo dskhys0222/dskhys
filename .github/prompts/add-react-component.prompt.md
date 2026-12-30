@@ -9,11 +9,11 @@ Add a new React component to the specified client package based on the descripti
 
 Generate all of the following:
 
-1. **Component file** in `src/components/<ComponentName>.tsx`:
+1. **Component file** in `src/components/<ComponentName>/index.tsx` (or `src/features/<feature>/components/` if only one feature uses it):
     - TypeScript props interface
-    - Panda CSS styling via `css()` from `styled-system/css`
+    - Panda CSS styling via `css()` from `styled-system/css`, in a separate `styles.ts`
     - React 19 functional component
-2. **Vitest test file** in `src/components/<ComponentName>.test.tsx`:
+2. **Vitest test file** in `test.tsx` next to the component:
     - Render test with Testing Library
     - At least one interaction or state test
     - Query by accessible role where possible

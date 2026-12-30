@@ -1,0 +1,727 @@
+openapi: 3.1.0
+info:
+    title: dskhys API
+    version: 0.0.1
+    description: |
+        認証と、クライアントで暗号化したデータの保管を受け持つ API。
+
+        - 認証は httpOnly のセッション Cookie（`fetch` では `credentials: 'include'`）。仕組みは [認証](auth.md) を参照
+        - `POST /api/portfolio/encrypted` だけは、`x-api-key` ヘッダーでも呼べる
+        - 本文の上限は 100KB。`PUT /api/finance/snapshot` だけ 10MB
+
+servers:
+    - url: https://{domain}
+      variables:
+          domain:
+              default: example.com
+    - url: http://localhost:3001
+      description: 開発環境（.env.example の設定）
+
+security:
+    - session: []
+
+tags:
+    - name: system
+      description: 稼働確認
+    - name: finance
+      description: Finance の全データ。同期の流れは [データ同期](finance/data-sync.md) を参照
+    - name: portfolio
+      description: mf-scraper が送るマネーフォワードのデータ
+    - name: legacy
+      description: 旧アプリのデータ。Finance への移行で読むためだけに残していて、書き込みはできない
+    - name: item
+      description: 汎用のキーと値。自分のデータだけを読み書きできる。今の Finance・mf-scraper からは使っていない
+    - name: users
+      description: 固定の値を返すだけの実装例。データベースは読み書きしない
+    - name: auth
+      description: |
+          Better Auth が処理する。クライアントは Better Auth のクライアントライブラリから呼ぶので、使っているエンドポイントの一覧だけを示す。
+          入出力とエラーの形は [Better Auth](https://www.better-auth.com) に従う
+
+paths:
+    /health:
+        get:
+            tags: [system]
+            summary: 稼働確認
+            operationId: getHealth
+            security: []
+            responses:
+                "200":
+                    description: 稼働している
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [status, timestamp]
+                                properties:
+                                    status:
+                                        const: OK
+                                    timestamp:
+                                        type: string
+                                        format: date-time
+
+    /api/:
+        get:
+            tags: [system]
+            summary: API の情報
+            operationId: getApiInfo
+            security: []
+            responses:
+                "200":
+                    description: API の情報
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [message, version, timestamp]
+                                properties:
+                                    message:
+                                        const: API is running
+                                    version:
+                                        type: string
+                                        examples: ["0.0.1"]
+                                    timestamp:
+                                        type: string
+                                        format: date-time
+
+    /api/finance/snapshot:
+        get:
+            tags: [finance]
+            summary: Finance の全データを取得
+            operationId: getFinanceSnapshot
+            responses:
+                "200":
+                    description: 最新のスナップショット
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/FinanceSnapshot"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+        put:
+            tags: [finance]
+            summary: Finance の全データを保存
+            description: |
+                `baseRevision` がサーバーの `revision` と一致するときだけ更新する（楽観的ロック）。
+                `null` または省略のときは、まだ保存されていない場合だけ作成する。
+                削除する API はない（作り直すと、同じ `revision` が別のデータを指してしまうため）。
+            operationId: putFinanceSnapshot
+            requestBody:
+                required: true
+                description: 上限は 10MB。認証の後に読む
+                content:
+                    application/json:
+                        schema:
+                            allOf:
+                                - $ref: "#/components/schemas/EncryptedPayload"
+                                - type: object
+                                  properties:
+                                      baseRevision:
+                                          description: 最後に取得・保存したリビジョン
+                                          type: [integer, "null"]
+                                          minimum: 1
+            responses:
+                "200":
+                    description: 更新した。`revision` は 1 増えた値
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SaveResult"
+                "201":
+                    description: 新しく作成した。`revision` は 1
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SaveResult"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "409":
+                    description: |
+                        `baseRevision` が条件に合わない。
+                        サーバーにスナップショットがあれば、その最新の内容も返す
+                    content:
+                        application/json:
+                            schema:
+                                anyOf:
+                                    - allOf:
+                                          - $ref: "#/components/schemas/Error"
+                                          - $ref: "#/components/schemas/FinanceSnapshot"
+                                    - $ref: "#/components/schemas/Error"
+                "413":
+                    $ref: "#/components/responses/PayloadTooLarge"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/finance/snapshot/revision:
+        get:
+            tags: [finance]
+            summary: Finance のリビジョンだけを取得
+            description: 定期的な更新の確認用。暗号化データは返さない
+            operationId: getFinanceSnapshotRevision
+            responses:
+                "200":
+                    description: 今のリビジョン
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [revision, updatedAt]
+                                properties:
+                                    revision:
+                                        $ref: "#/components/schemas/Revision"
+                                    updatedAt:
+                                        $ref: "#/components/schemas/UpdatedAt"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/portfolio/encrypted:
+        get:
+            tags: [portfolio]
+            summary: マネーフォワードのデータを取得
+            operationId: getEncryptedPortfolio
+            responses:
+                "200":
+                    description: mf-scraper が最後に送ったデータ
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/EncryptedPayload"
+                                    - type: object
+                                      required: [scrapedAt, updatedAt]
+                                      properties:
+                                          scrapedAt:
+                                              $ref: "#/components/schemas/ScrapedAt"
+                                          updatedAt:
+                                              $ref: "#/components/schemas/UpdatedAt"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+        post:
+            tags: [portfolio]
+            summary: マネーフォワードのデータを登録
+            description: 1 ユーザーにつき 1 件で、既にあれば上書きする
+            operationId: postEncryptedPortfolio
+            security:
+                - session: []
+                - apiKey: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            allOf:
+                                - $ref: "#/components/schemas/EncryptedPayload"
+                                - type: object
+                                  required: [scrapedAt]
+                                  properties:
+                                      scrapedAt:
+                                          $ref: "#/components/schemas/ScrapedAt"
+            responses:
+                "201":
+                    description: 保存した
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [success, message]
+                                properties:
+                                    success:
+                                        const: true
+                                    message:
+                                        const: Portfolio data saved successfully
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "413":
+                    $ref: "#/components/responses/PayloadTooLarge"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/budget/snapshot:
+        get:
+            tags: [legacy]
+            summary: 旧家計簿のデータを取得
+            operationId: getLegacyBudgetSnapshot
+            responses:
+                "200":
+                    $ref: "#/components/responses/LegacySnapshot"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/portfolio/snapshot:
+        get:
+            tags: [legacy]
+            summary: 旧ポートフォリオのデータを取得
+            operationId: getLegacyPortfolioSnapshot
+            responses:
+                "200":
+                    $ref: "#/components/responses/LegacySnapshot"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/item/create:
+        post:
+            tags: [item]
+            summary: 作成
+            description: キーはサーバーが発行する
+            operationId: createItem
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [data]
+                            properties:
+                                data:
+                                    type: string
+                                    minLength: 1
+            responses:
+                "201":
+                    description: 作成した
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Item"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "413":
+                    $ref: "#/components/responses/PayloadTooLarge"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/item/findOne:
+        get:
+            tags: [item]
+            summary: 1 件取得
+            operationId: findItem
+            parameters:
+                - $ref: "#/components/parameters/ItemKey"
+            responses:
+                "200":
+                    description: 見つかった項目
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Item"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/item/findAll:
+        get:
+            tags: [item]
+            summary: 全件取得
+            operationId: findAllItems
+            responses:
+                "200":
+                    description: 自分のすべての項目
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: "#/components/schemas/Item"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/item/update:
+        put:
+            tags: [item]
+            summary: 更新
+            operationId: updateItem
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/Item"
+            responses:
+                "200":
+                    $ref: "#/components/responses/Message"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "413":
+                    $ref: "#/components/responses/PayloadTooLarge"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/item/delete:
+        delete:
+            tags: [item]
+            summary: 削除
+            operationId: deleteItem
+            parameters:
+                - $ref: "#/components/parameters/ItemKey"
+            responses:
+                "200":
+                    $ref: "#/components/responses/Message"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalServerError"
+
+    /api/users/{id}:
+        get:
+            tags: [users]
+            summary: ユーザー取得の例
+            operationId: getSampleUser
+            security: []
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  description: 数値。100 を超えると 404
+                  schema:
+                      type: number
+            responses:
+                "200":
+                    description: 固定の形のユーザー
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SampleUser"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+
+    /api/users:
+        post:
+            tags: [users]
+            summary: ユーザー作成の例
+            operationId: createSampleUser
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [name, email]
+                            properties:
+                                name:
+                                    type: string
+                                    minLength: 1
+                                email:
+                                    type: string
+                                    description: "`@` を含むこと"
+            responses:
+                "201":
+                    description: 入力に乱数の ID を付けたもの。保存はしない
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SampleUser"
+                                    - type: object
+                                      required: [created_at]
+                                      properties:
+                                          created_at:
+                                              type: string
+                                              format: date-time
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+
+    /api/auth/get-session:
+        get:
+            tags: [auth]
+            summary: 現在のセッションとユーザー（未ログインなら null）
+            operationId: getSession
+            security: []
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/sign-out:
+        post:
+            tags: [auth]
+            summary: ログアウト
+            operationId: signOut
+            security: []
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/generate-authenticate-options:
+        get:
+            tags: [auth]
+            summary: パスキー認証のオプション
+            operationId: generatePasskeyAuthenticateOptions
+            security: []
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/verify-authentication:
+        post:
+            tags: [auth]
+            summary: パスキーでログイン
+            operationId: verifyPasskeyAuthentication
+            security: []
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/generate-register-options:
+        get:
+            tags: [auth]
+            summary: パスキー登録のオプション
+            operationId: generatePasskeyRegisterOptions
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/verify-registration:
+        post:
+            tags: [auth]
+            summary: パスキーの登録
+            operationId: verifyPasskeyRegistration
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/list-user-passkeys:
+        get:
+            tags: [auth]
+            summary: 登録済みパスキーの一覧
+            operationId: listPasskeys
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/passkey/delete-passkey:
+        post:
+            tags: [auth]
+            summary: パスキーの削除
+            operationId: deletePasskey
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/magic-link/verify:
+        get:
+            tags: [auth]
+            summary: 管理コマンドで発行したログインリンクの検証
+            operationId: verifyLoginLink
+            security: []
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/api-key/create:
+        post:
+            tags: [auth]
+            summary: mf-scraper 用 API キーの発行
+            operationId: createApiKey
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/api-key/list:
+        get:
+            tags: [auth]
+            summary: API キーの一覧
+            operationId: listApiKeys
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+    /api/auth/api-key/delete:
+        post:
+            tags: [auth]
+            summary: API キーの削除
+            operationId: deleteApiKey
+            responses:
+                default:
+                    $ref: "#/components/responses/BetterAuth"
+
+components:
+    securitySchemes:
+        session:
+            type: apiKey
+            in: cookie
+            name: __Secure-better-auth.session_token
+            description: ログインすると設定される。HTTP の開発環境では `__Secure-` が付かない
+        apiKey:
+            type: apiKey
+            in: header
+            name: x-api-key
+            description: Finance の設定画面で発行する mf-scraper 用のキー
+
+    parameters:
+        ItemKey:
+            name: key
+            in: query
+            required: true
+            schema:
+                type: string
+                minLength: 1
+
+    schemas:
+        EncryptedPayload:
+            description: クライアントで AES-256-GCM 暗号化したデータ
+            type: object
+            required: [iv, data, tag]
+            properties:
+                iv:
+                    description: IV（Base64）
+                    type: string
+                    minLength: 1
+                data:
+                    description: 暗号文（Base64）
+                    type: string
+                    minLength: 1
+                tag:
+                    description: 認証タグ（Base64）
+                    type: string
+                    minLength: 1
+        Revision:
+            description: 保存のたびに 1 ずつ増える
+            type: integer
+            minimum: 1
+        UpdatedAt:
+            description: サーバーに保存した日時（UTC）
+            type: string
+            examples: ["2026-01-13 15:30:00"]
+        ScrapedAt:
+            description: マネーフォワードから取得した日時（UTC の ISO 8601）
+            type: string
+            format: date-time
+            examples: ["2026-01-13T15:30:00.000Z"]
+        FinanceSnapshot:
+            allOf:
+                - $ref: "#/components/schemas/EncryptedPayload"
+                - type: object
+                  required: [revision, updatedAt]
+                  properties:
+                      revision:
+                          $ref: "#/components/schemas/Revision"
+                      updatedAt:
+                          $ref: "#/components/schemas/UpdatedAt"
+        SaveResult:
+            type: object
+            required: [success, revision]
+            properties:
+                success:
+                    const: true
+                revision:
+                    $ref: "#/components/schemas/Revision"
+        Item:
+            type: object
+            required: [key, data]
+            properties:
+                key:
+                    type: string
+                    minLength: 1
+                data:
+                    type: string
+                    minLength: 1
+        SampleUser:
+            type: object
+            required: [id, name, email]
+            properties:
+                id:
+                    type: number
+                name:
+                    type: string
+                email:
+                    type: string
+        Error:
+            type: object
+            required: [error]
+            properties:
+                error:
+                    type: object
+                    required: [message]
+                    properties:
+                        message:
+                            type: string
+                        stack:
+                            description: "`NODE_ENV=development` のときだけ"
+                            type: string
+
+    responses:
+        LegacySnapshot:
+            description: 旧形式のスナップショット
+            content:
+                application/json:
+                    schema:
+                        allOf:
+                            - $ref: "#/components/schemas/EncryptedPayload"
+                            - type: object
+                              required: [updatedAt]
+                              properties:
+                                  updatedAt:
+                                      $ref: "#/components/schemas/UpdatedAt"
+        Message:
+            description: 成功
+            content:
+                application/json:
+                    schema:
+                        type: object
+                        required: [message]
+                        properties:
+                            message:
+                                type: string
+        BadRequest:
+            description: 入力が正しくない
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/Error"
+        Unauthorized:
+            description: 未ログイン、セッション切れ、無効な API キー
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/Error"
+        NotFound:
+            description: データがない
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/Error"
+        PayloadTooLarge:
+            description: 本文が上限を超えている
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/Error"
+        InternalServerError:
+            description: サーバー内部のエラー
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/Error"
+        BetterAuth:
+            description: Better Auth の応答
