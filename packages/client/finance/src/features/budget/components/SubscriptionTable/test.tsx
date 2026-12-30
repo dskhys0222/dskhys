@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SubscriptionTable } from './index';
 
 vi.mock('@tanstack/react-router', () => ({
-    Link: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+    Link: ({ children }: { children?: ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
     useNavigate: () => vi.fn(),
 }));
 
@@ -58,6 +60,60 @@ const swipe = (card: HTMLElement, points: Point[]) => {
     drag(card, points);
     release(card, points[points.length - 1]);
 };
+
+describe('SubscriptionTable の積立目安', () => {
+    afterEach(cleanup);
+
+    const items = [
+        {
+            id: 'yearly',
+            category: 'other',
+            name: '年払い',
+            pricePerMonth: 1000,
+            pricePerYear: 12000,
+            renewalMonth: '4',
+        },
+        {
+            id: 'monthly',
+            category: 'other',
+            name: '月払い',
+            pricePerMonth: 500,
+            pricePerYear: 6000,
+        },
+    ];
+    const renderTable = (reserveMonth?: number) =>
+        render(
+            <SubscriptionTable
+                title="契約中"
+                items={items}
+                categories={{}}
+                onAdd={vi.fn()}
+                onRemove={onRemove}
+                reserveMonth={reserveMonth}
+            />
+        );
+
+    it('更新月があるものだけを積み立て、合計と表の列に表示する', () => {
+        renderTable(6);
+
+        const label = screen.getByText('6月時点の積立目安');
+        expect(label.parentElement?.textContent).toMatch(/3,000$/);
+        // 項目ごとの額は PC の表だけに出し、スマホのカードには出さない
+        expect(screen.getAllByText(/3,000/)).toHaveLength(2);
+        const yearlyRow = screen
+            .getByRole('link', { name: '年払い' })
+            .closest('tr');
+        expect(yearlyRow?.textContent).toContain('3,000');
+        const row = screen.getByRole('link', { name: '月払い' }).closest('tr');
+        expect(row?.textContent).toContain('--');
+    });
+
+    it('今月を渡さなければ表示しない', () => {
+        renderTable();
+
+        expect(screen.queryByText(/積立目安/)).toBeNull();
+    });
+});
 
 describe('SubscriptionTable のスワイプ', () => {
     beforeEach(() => {

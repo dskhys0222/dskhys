@@ -4,6 +4,8 @@ import {
     useActiveSubscriptionStore,
     useSubscriptionCandidateStore,
 } from '@/features/budget/store/subscriptionStore';
+import { useCurrentMonth } from '@/features/budget/useCurrentMonth';
+import { getSubscriptionReserve } from '@/features/budget/utils/subscriptionReserve';
 import { button } from '@/shared/ui/button';
 import { detailStyles } from '../../cash-flow/detail.styles';
 import { styles } from '../../styles';
@@ -15,6 +17,7 @@ export const Route = createFileRoute('/subscription/$id/')({
 function SubscriptionDetailPage() {
     const navigate = useNavigate();
     const { id } = Route.useParams();
+    const currentMonth = useCurrentMonth();
 
     const activeSubItems = useActiveSubscriptionStore((state) => state.items);
     const removeActiveSubItem = useActiveSubscriptionStore(
@@ -48,6 +51,10 @@ function SubscriptionDetailPage() {
     }
 
     const isActive = activeSubItems.some((i) => i.id === id);
+    // 積み立てるのは契約中のものだけ
+    const reserve = isActive
+        ? getSubscriptionReserve(item, currentMonth)
+        : null;
     const categoryName =
         SUBSCRIPTION_CATEGORIES[item.category]?.name || item.category;
 
@@ -112,6 +119,16 @@ function SubscriptionDetailPage() {
                         <dt className={detailStyles.term}>更新月</dt>
                         <dd className={detailStyles.value}>
                             {item.renewalMonth}月
+                        </dd>
+                    </div>
+                )}
+                {reserve && (
+                    <div className={detailStyles.row}>
+                        <dt className={detailStyles.term}>
+                            積立目安（{reserve.months}/12か月）
+                        </dt>
+                        <dd className={detailStyles.value}>
+                            ¥{reserve.amount.toLocaleString()}
                         </dd>
                     </div>
                 )}

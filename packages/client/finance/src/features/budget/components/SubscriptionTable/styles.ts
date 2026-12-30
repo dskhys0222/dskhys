@@ -46,6 +46,10 @@ export const tableStyles = {
         fontWeight: 'bold',
         color: 'fg',
     }),
+    reserve: css({
+        fontSize: 'sm',
+        color: 'fg.secondary',
+    }),
     tableWrapper: css({
         overflowX: 'auto',
         borderRadius: 'md',
@@ -65,6 +69,7 @@ export const tableStyles = {
         borderBottomStyle: 'solid',
         borderBottomColor: 'border',
         fontSize: { base: '0.65rem', md: 'xs' },
+        whiteSpace: 'nowrap',
     }),
     td: css({
         paddingInline: { base: '2', md: '3' },
