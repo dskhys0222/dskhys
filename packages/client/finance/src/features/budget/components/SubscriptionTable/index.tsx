@@ -255,9 +255,6 @@ export function SubscriptionTable({
                             )}
                         </span>
                     </div>
-                    <p className={tableStyles.reserveNote}>
-                        更新月を設定したサブスクを年払いとみなし、年額の1/12を更新月から毎月積み立てる場合の額（今月分を含む）
-                    </p>
                 </div>
             )}
 
@@ -276,7 +273,6 @@ export function SubscriptionTable({
                                 const categoryName =
                                     categories[item.category]?.name ||
                                     item.category;
-                                const reserve = getReserve(item);
                                 return (
                                     <SortableItem
                                         disabled={!onReorder}
@@ -415,34 +411,6 @@ export function SubscriptionTable({
                                                                 /年
                                                             </span>
                                                         </div>
-                                                        {reserve && (
-                                                            <div
-                                                                className={
-                                                                    tableStyles.cardRow
-                                                                }
-                                                            >
-                                                                <span
-                                                                    className={
-                                                                        tableStyles.reserveNote
-                                                                    }
-                                                                >
-                                                                    積立目安（
-                                                                    {
-                                                                        reserve.months
-                                                                    }
-                                                                    /12か月）
-                                                                </span>
-                                                                <span
-                                                                    className={
-                                                                        tableStyles.cardValue
-                                                                    }
-                                                                >
-                                                                    {formatPrice(
-                                                                        reserve.amount
-                                                                    )}
-                                                                </span>
-                                                            </div>
-                                                        )}
                                                     </button>
                                                 </div>
                                             </div>

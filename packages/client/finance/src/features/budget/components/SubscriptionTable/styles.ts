@@ -47,15 +47,8 @@ export const tableStyles = {
         color: 'fg',
     }),
     reserve: css({
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1',
         fontSize: 'sm',
         color: 'fg.secondary',
-    }),
-    reserveNote: css({
-        fontSize: 'xs',
-        color: 'fg.muted',
     }),
     tableWrapper: css({
         overflowX: 'auto',
