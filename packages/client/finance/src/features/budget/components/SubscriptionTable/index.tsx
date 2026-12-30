@@ -7,6 +7,10 @@ import { tableStyles } from './styles';
 
 const noop = () => {};
 
+/** 横の移動量が縦より十分大きいか（縦スクロールと区別する） */
+const isHorizontalSwipe = (deltaX: number, deltaY: number) =>
+    Math.abs(deltaX) > Math.abs(deltaY) + 10;
+
 interface SubscriptionTableProps {
     title: string;
     items: SubscriptionItem[];
@@ -69,6 +73,17 @@ export function SubscriptionTable({
         setTouchStart(e.touches[0].clientX);
         setTouchStartY(e.touches[0].clientY);
         setSwipedId(null);
+        // 前の操作のスワイプ判定を持ち越さない
+        setSwipingId(null);
+        setSwipeDelta(0);
+    };
+
+    /** スワイプを取り消してカードを元の位置に戻す */
+    const resetSwipe = () => {
+        setTouchStart(null);
+        setTouchStartY(null);
+        setSwipingId(null);
+        setSwipeDelta(0);
     };
 
     const handleTouchMove = (e: React.TouchEvent, id: string) => {
@@ -76,23 +91,31 @@ export function SubscriptionTable({
 
         const touchCurrent = e.touches[0].clientX;
         const touchCurrentY = e.touches[0].clientY;
-        const deltaX = Math.abs(touchStart - touchCurrent);
-        const deltaY = Math.abs(touchStartY - touchCurrentY);
+        const deltaX = touchStart - touchCurrent;
+        const deltaY = touchStartY - touchCurrentY;
 
         // 水平移動が大きい場合、スワイプモードに切り替え
-        if (deltaX > deltaY + 10) {
-            const delta = touchStart - touchCurrent;
+        if (isHorizontalSwipe(deltaX, deltaY)) {
             setSwipingId(id);
-            setSwipeDelta(delta);
+            setSwipeDelta(deltaX);
         }
     };
 
     const handleTouchEnd = (e: React.TouchEvent, id: string) => {
-        if (touchStart === null) return;
+        if (touchStart === null || touchStartY === null) return;
 
-        const touchEnd = e.changedTouches[0].clientX;
-        const difference = touchStart - touchEnd;
+        const difference = touchStart - e.changedTouches[0].clientX;
+        const differenceY = touchStartY - e.changedTouches[0].clientY;
         const threshold = 50;
+
+        // 縦スクロール中に指が横へずれただけなら、移動も削除もしない
+        if (
+            Math.abs(difference) >= threshold &&
+            (swipingId !== id || !isHorizontalSwipe(difference, differenceY))
+        ) {
+            resetSwipe();
+            return;
+        }
 
         if (Math.abs(difference) < threshold) {
             // しきい値に達しなかった場合、アニメーション付きで元に戻す
@@ -295,6 +318,9 @@ export function SubscriptionTable({
                                                                 e,
                                                                 item.id
                                                             )
+                                                        }
+                                                        onTouchCancel={
+                                                            resetSwipe
                                                         }
                                                         onTouchEnd={(e) =>
                                                             handleTouchEnd(
