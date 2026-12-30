@@ -9,6 +9,7 @@ import {
 import type { CustomAggregation } from '@/features/portfolio/types';
 import {
     aggregateCustom,
+    calculateTotalDayChange,
     calculateTotalProfitLoss,
     calculateTotalValue,
 } from '@/features/portfolio/utils/aggregation';
@@ -87,6 +88,7 @@ function SummaryLayout() {
 
     const totalValue = calculateTotalValue(stocks);
     const totalProfitLoss = calculateTotalProfitLoss(stocks);
+    const totalDayChange = calculateTotalDayChange(stocks);
     const dividendInfo = aggregateDividendInfo(stocks);
 
     const handleDeleteCustomAggregation = (id: string, name: string) => {
@@ -172,6 +174,19 @@ function SummaryLayout() {
                             )}
                         >
                             {formatCurrency(totalProfitLoss)}
+                        </div>
+                    </div>
+                    <div className={summaryStyles.summaryCard}>
+                        <div className={summaryStyles.summaryLabel}>前日比</div>
+                        <div
+                            className={cx(
+                                summaryStyles.summaryValue,
+                                profitLossClass(totalDayChange)
+                            )}
+                        >
+                            {totalDayChange === undefined
+                                ? '—'
+                                : formatCurrency(totalDayChange)}
                         </div>
                     </div>
                     {dividendInfo.stockCount > 0 && (

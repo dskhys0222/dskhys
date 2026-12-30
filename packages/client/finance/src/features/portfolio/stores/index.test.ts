@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Stock } from '@/features/portfolio/types';
-import { useSettingsStore, useStocksStore } from './index';
+import { useMFDataStore, useSettingsStore, useStocksStore } from './index';
 
 // LocalStorageのモック
 const localStorageMock = (() => {
@@ -252,5 +252,40 @@ describe('reorder', () => {
             localStorage.getItem('portfolio-stocks') ?? '[]'
         ) as Stock[];
         expect(saved.map((s) => s.id)).toEqual(['b', 'c', 'a']);
+    });
+});
+
+describe('applySync', () => {
+    const sync = (dayChange?: number) => {
+        useMFDataStore.setState({
+            mfData: {
+                stocks: [
+                    {
+                        id: 'a',
+                        name: 'a',
+                        units: 1,
+                        averageCost: 100,
+                        currentPrice: 120,
+                        value: 120,
+                        profitLoss: 20,
+                        dayChange,
+                        account: 'x',
+                    },
+                ],
+                scrapedAt: '2026-01-01T00:00:00.000Z',
+            },
+        });
+        useMFDataStore
+            .getState()
+            .applySync(useStocksStore.getState().updateStock);
+        return useStocksStore.getState().stocks[0].dayChange;
+    };
+
+    it('should store the day change and clear it when it is no longer provided', () => {
+        useStocksStore.setState({ stocks: [] });
+
+        expect(sync(5)).toBe(5);
+        expect(sync(-3)).toBe(-3);
+        expect(sync(undefined)).toBeUndefined();
     });
 });

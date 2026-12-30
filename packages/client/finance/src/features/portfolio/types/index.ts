@@ -7,6 +7,7 @@ export interface Stock {
     currentPrice?: number; // 基準価額（任意、MoneyForward同期時に更新）
     units?: number; // 口数（任意）
     averageCost?: number; // 平均取得単価（任意）
+    dayChange?: number; // 前日比（円、MoneyForward同期時に更新。取得できない銘柄では未設定）
     note?: string; // 備考（任意）
     // 配当金関連
     includeDividend?: boolean; // 配当金集計対象フラグ（デフォルト: false）
@@ -77,6 +78,7 @@ export interface MFStock {
     currentPrice: number; // 基準価額
     value: number; // 評価額
     profitLoss: number; // 評価損益
+    dayChange?: number; // 前日比（円）。取得できない銘柄では省略
     account: string; // 保有金融機関
 }
 

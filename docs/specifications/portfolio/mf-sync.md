@@ -83,6 +83,7 @@ interface MFStock {
     currentPrice: number; // 現在価格（基準価額）
     value: number; // 評価額
     profitLoss: number; // 損益
+    dayChange?: number; // 前日比（円）。取得できない銘柄では省略
     account: string; // 口座名（金融機関名）
 }
 ```
