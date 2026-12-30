@@ -2,7 +2,7 @@
 
 MoneyForward からポートフォリオデータをスクレイピングして、API サーバーに送信するバッチアプリケーション。
 
-Playwright を使用して Chromium ブラウザで MoneyForward にアクセスし、ポートフォリオ情報を取得します。
+Playwright から Google Chrome を操作して MoneyForward にアクセスし、ポートフォリオ情報を取得します。
 
 ## 機能
 
@@ -117,11 +117,10 @@ mf-scraper
 実行内容：
 
 1. 設定ファイルを読み込み
-2. API サーバーにログイン
-3. MoneyForward のログイン状態を確認
-4. ポートフォリオデータを取得
-5. データを AES-256-GCM で暗号化
-6. API サーバーに送信
+2. MoneyForward のログイン状態を確認
+3. ポートフォリオデータを取得
+4. データを AES-256-GCM で暗号化
+5. API キーを付けて API サーバーに送信
 
 ## 定期実行
 
@@ -431,13 +430,7 @@ chmod 700 ~/.config/mf-scraper
 ### セッションの有効期限
 
 MoneyForward のセッションは一定期間で期限切れになります。
-定期的に `mf-scraper login` で更新してください：
-
-```bash
-# 毎月 1 日に手動でログイン更新
-# または以下で自動化
-0 3 1 * * /usr/local/bin/mf-scraper login
-```
+期限が切れたら `mf-scraper login` で更新してください。ブラウザの画面で手動でログインするため、cron などでは自動化できません。
 
 ## 開発
 
@@ -452,6 +445,7 @@ packages/client/mf-scraper/
 │   ├── index.ts          # CLI エントリポイント（サブコマンドの振り分け）
 │   ├── login.ts          # ログイン処理
 │   ├── scraper.ts        # スクレイピング処理
+│   ├── assign-ids.ts     # 銘柄 ID の割り当て
 │   ├── api.ts            # API クライアント
 │   ├── config.ts         # 設定ファイル管理
 │   └── encrypt.ts        # 暗号化処理
@@ -501,7 +495,7 @@ npmjs.com の `@dskhys/mf-scraper` → Settings → Trusted Publisher で次を�
 ### テスト
 
 ```bash
-pnpm test
+pnpm mf-scraper test
 ```
 
 vitest でユニットテストを実行。

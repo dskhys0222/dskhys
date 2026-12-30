@@ -32,7 +32,7 @@ packages/
 ### Client (`packages/client/*`)
 
 - Framework: React 19 (with compiler)
-- Build: Vite 7
+- Build: Vite 8
 - Styling: Panda CSS
 - Routing: TanStack Router
 - State: Zustand
@@ -42,7 +42,7 @@ packages/
 
 ### CLI (`packages/client/mf-scraper`)
 
-- Automation: Playwright (Chromium)
+- Automation: Playwright (drives the installed Google Chrome)
 - Distribution: npm global install
 
 ## Build & Test Commands
@@ -61,9 +61,10 @@ pnpm mf-scraper <cmd>
 
 ## Conventions
 
-- Documentation: Markdown only (except API specs → OpenAPI YAML)
+- Documentation: Markdown, in Japanese, under `docs/` (index in [README.md](../README.md)). When a change makes a document wrong, fix the document in the same PR
+- Document current behavior only — do not add requirement drafts, plans or implementation logs
 - Diagrams: Mermaid embedded in Markdown
 - YAML file extension: must be `.yaml` (not `.yml`)
-- Minimum dev environment: Docker + VS Code + Dev Containers extension
+- Dev environment: the dev container, or Node.js 26 + pnpm (see [README.md](../README.md))
 
-See [docs/guidelines/development-guidelines.md](../docs/guidelines/development-guidelines.md) for full development rules.
+More specific rules are in [instructions/](instructions/).

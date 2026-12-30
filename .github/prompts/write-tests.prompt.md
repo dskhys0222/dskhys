@@ -19,9 +19,8 @@ Write comprehensive Vitest tests for the provided code.
     - Auth failure (401) for protected routes
 
 3. Follow conventions in [testing.instructions.md](../instructions/testing.instructions.md):
-    - Name tests: `it('should <behavior> when <condition>')`
     - Use `vi.fn()` / `vi.mock()` for dependencies
     - Reset mocks in `beforeEach(() => vi.clearAllMocks())`
     - Query by accessible role in UI tests
 
-Place the test file adjacent to the source file as `<filename>.test.ts` or `<filename>.test.tsx`.
+Place the test file adjacent to the source file as `<filename>.test.ts(x)`, or `test.tsx` for a component in its own directory. Under `src/routes/`, prefix it with `-` (e.g. `-index.test.tsx`).

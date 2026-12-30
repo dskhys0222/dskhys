@@ -1,7 +1,7 @@
 ---
 
 description: "Use when writing, reviewing, or improving tests. Covers Vitest unit/integration test patterns, Supertest API tests for Express routes, and Testing Library patterns for React components."
-applyTo: "**/*.{test,spec}.ts"
+applyTo: "**/{test,*.test}.{ts,tsx}"
 ---
 
 # Testing Guidelines
@@ -9,7 +9,7 @@ applyTo: "**/*.{test,spec}.ts"
 ## Vitest Conventions
 
 - Use `describe` / `it` / `expect` — prefer `it` over `test` for readability
-- Name tests with the pattern: `it('should <behavior> when <condition>')`
+- Name tests after the behavior, in Japanese or as `it('should <behavior> when <condition>')` — follow the surrounding file
 - Group related tests with `describe('<unit name>')`
 - Use `vi.fn()` for mocks, `vi.spyOn()` for spies, `vi.mock()` for module mocks
 - Reset mocks between tests with `beforeEach(() => vi.clearAllMocks())`
@@ -18,17 +18,20 @@ applyTo: "**/*.{test,spec}.ts"
 
 - Use `supertest(app)` — import the Express app without calling `.listen()`
 - Test the full request/response cycle: status code, body shape, and headers
-- Seed test data in `beforeEach` and clean up in `afterEach` using an in-memory or temp DB
+- The database is in-memory under Vitest. Clear tables and seed data in `beforeEach`
+- Log in with `createTestUser` / `loginAs` from `src/test-utils/auth.ts` and send the returned value as the `Cookie` header
 - Example:
 
     ```ts
-    it('should return 201 when creating a valid resource', async () => {
+    it('should return 201 when creating a valid item', async () => {
+        await createTestUser('test@example.com');
+        const cookie = await loginAs('test@example.com');
         const res = await request(app)
-            .post('/api/resource')
-            .send({ name: 'test' })
-            .set('Authorization', `Bearer ${token}`);
+            .post('/api/item/create')
+            .set('Cookie', cookie)
+            .send({ data: 'test' });
         expect(res.status).toBe(201);
-        expect(res.body.data).toMatchObject({ name: 'test' });
+        expect(res.body.data).toBe('test');
     });
     ```
 
@@ -44,11 +47,11 @@ applyTo: "**/*.{test,spec}.ts"
     it('should display error when form is submitted empty', async () => {
         render(<MyForm />);
         fireEvent.click(screen.getByRole('button', { name: /submit/i }));
-        expect(await screen.findByText(/required/i)).toBeInTheDocument();
+        expect(await screen.findByText(/required/i)).toBeDefined();
     });
     ```
 
 ## Coverage
 
-- Run with `vitest run --coverage` to generate v8 coverage
+- Run `pnpm api test --coverage` for v8 coverage (`@dskhys/api` only; thresholds are in its `vitest.config.ts`)
 - Focus coverage on business logic in `src/repository/`, `src/schemas/`, and `src/utils/`
