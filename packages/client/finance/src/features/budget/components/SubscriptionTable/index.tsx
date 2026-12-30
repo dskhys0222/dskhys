@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { SortableItem, SortableList } from '@/components/Sortable';
 import type { Category } from '@/features/budget/constants/categories';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
+import {
+    getSubscriptionReserve,
+    getTotalSubscriptionReserve,
+} from '@/features/budget/utils/subscriptionReserve';
 import { tableStyles } from './styles';
 
 const noop = () => {};
@@ -23,6 +27,8 @@ interface SubscriptionTableProps {
     moveButtonLabel?: string;
     /** 指定すると手動で並び替えられる（activeId の項目を overId の項目の位置へ移す） */
     onReorder?: (activeId: string, overId: string) => void;
+    /** 今月（1〜12）。指定すると、年払いの更新に向けて今あるべき積立額を表示する */
+    reserveMonth?: number;
 }
 
 export function SubscriptionTable({
@@ -36,6 +42,7 @@ export function SubscriptionTable({
     onMove,
     moveButtonLabel = '移動',
     onReorder,
+    reserveMonth,
 }: SubscriptionTableProps) {
     const navigate = useNavigate();
     const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -50,6 +57,12 @@ export function SubscriptionTable({
         0
     );
     const totalYearly = items.reduce((sum, item) => sum + item.pricePerYear, 0);
+
+    const showsReserve = reserveMonth !== undefined;
+    const getReserve = (item: SubscriptionItem) =>
+        reserveMonth === undefined
+            ? null
+            : getSubscriptionReserve(item, reserveMonth);
 
     const getCategoryColor = (categoryKey: string) => {
         const category = categories[categoryKey];
@@ -232,6 +245,22 @@ export function SubscriptionTable({
                 </div>
             </div>
 
+            {reserveMonth !== undefined && items.length > 0 && (
+                <div className={tableStyles.reserve}>
+                    <div className={tableStyles.cardRow}>
+                        <span>{reserveMonth}月時点の積立目安</span>
+                        <span className={tableStyles.statsValue}>
+                            {formatPrice(
+                                getTotalSubscriptionReserve(items, reserveMonth)
+                            )}
+                        </span>
+                    </div>
+                    <p className={tableStyles.reserveNote}>
+                        更新月を設定したサブスクを年払いとみなし、年額の1/12を更新月から毎月積み立てる場合の額（今月分を含む）
+                    </p>
+                </div>
+            )}
+
             {items.length > 0 ? (
                 <>
                     {/* モバイル表示: カード */}
@@ -247,6 +276,7 @@ export function SubscriptionTable({
                                 const categoryName =
                                     categories[item.category]?.name ||
                                     item.category;
+                                const reserve = getReserve(item);
                                 return (
                                     <SortableItem
                                         disabled={!onReorder}
@@ -385,6 +415,34 @@ export function SubscriptionTable({
                                                                 /年
                                                             </span>
                                                         </div>
+                                                        {reserve && (
+                                                            <div
+                                                                className={
+                                                                    tableStyles.cardRow
+                                                                }
+                                                            >
+                                                                <span
+                                                                    className={
+                                                                        tableStyles.reserveNote
+                                                                    }
+                                                                >
+                                                                    積立目安（
+                                                                    {
+                                                                        reserve.months
+                                                                    }
+                                                                    /12か月）
+                                                                </span>
+                                                                <span
+                                                                    className={
+                                                                        tableStyles.cardValue
+                                                                    }
+                                                                >
+                                                                    {formatPrice(
+                                                                        reserve.amount
+                                                                    )}
+                                                                </span>
+                                                            </div>
+                                                        )}
                                                     </button>
                                                 </div>
                                             </div>
@@ -427,6 +485,11 @@ export function SubscriptionTable({
                                             更新月
                                         </th>
                                     )}
+                                    {showsReserve && (
+                                        <th className={tableStyles.th}>
+                                            積立目安
+                                        </th>
+                                    )}
                                     <th className={tableStyles.th}>操作</th>
                                 </tr>
                             </thead>
@@ -442,6 +505,7 @@ export function SubscriptionTable({
                                         const categoryName =
                                             categories[item.category]?.name ||
                                             item.category;
+                                        const reserve = getReserve(item);
 
                                         return (
                                             <SortableItem
@@ -554,6 +618,17 @@ export function SubscriptionTable({
                                                             >
                                                                 {item.renewalMonth ||
                                                                     '-'}
+                                                            </td>
+                                                        )}
+                                                        {showsReserve && (
+                                                            <td
+                                                                className={`${tableStyles.td} ${tableStyles.price}`}
+                                                            >
+                                                                {reserve
+                                                                    ? formatPrice(
+                                                                          reserve.amount
+                                                                      )
+                                                                    : '-'}
                                                             </td>
                                                         )}
                                                         <td

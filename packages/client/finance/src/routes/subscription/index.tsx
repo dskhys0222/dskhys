@@ -5,6 +5,7 @@ import {
     useActiveSubscriptionStore,
     useSubscriptionCandidateStore,
 } from '@/features/budget/store/subscriptionStore';
+import { useCurrentMonth } from '@/features/budget/useCurrentMonth';
 import { styles } from '../styles';
 
 export const Route = createFileRoute('/subscription/')({
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/subscription/')({
 
 export default function SubscriptionPage() {
     const navigate = useNavigate();
+    const currentMonth = useCurrentMonth();
     const activeSubItems = useActiveSubscriptionStore((state) => state.items);
     const removeActiveSubItem = useActiveSubscriptionStore(
         (state) => state.removeItem
@@ -67,6 +69,7 @@ export default function SubscriptionPage() {
                 onReorder={reorderActiveSubItems}
                 onMove={handleMoveToCandidate}
                 moveButtonLabel="候補へ"
+                reserveMonth={currentMonth}
             />
             <SubscriptionTable
                 title="追加候補"
