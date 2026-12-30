@@ -8,10 +8,11 @@ applyTo: "packages/server/api/src/**/*.ts"
 
 ## Express 5 Routing
 
-- Define routes in `src/routes/` — one file per resource (e.g., `auth.ts`, `budgets.ts`)
-- Register routers in `src/index.ts` with a prefix: `app.use('/api/auth', authRouter)`
-- Use `async`/`await` in route handlers — Express 5 catches async errors automatically
-- Return consistent JSON response shapes: `{ data: ... }` for success, `{ error: string }` for errors
+- Define routes in `src/routes/` — one file per resource (e.g., `finance.ts`, `portfolio.ts`)
+- Register routers in `src/routes/index.ts`: `router.use('/finance', financeRoutes)` (mounted under `/api` in `src/app.ts`)
+- Wrap handlers in `asyncHandler` from `src/utils/errors.ts` and return a `Result` / `ResultAsync`; its error is passed to the error middleware
+- On success, send the resource itself with `res.json(...)` (no `{ data }` envelope). Errors are always `{ error: { message } }`, produced by `errorHandler`
+- Document new or changed endpoints in [docs/api.yaml](../../docs/api.yaml) (OpenAPI 3.1)
 
 ## Database: SQLite via node:sqlite (raw)
 
@@ -23,14 +24,14 @@ applyTo: "packages/server/api/src/**/*.ts"
 
 ## Validation: Zod 4
 
-- Define schemas in `src/schemas/` and reuse across routes and repositories
-- Validate request bodies with `schema.safeParse(req.body)` — use `safeParse`, not `parse`
-- Return 400 with `error.flatten()` output on validation failure
+- Define schemas in `src/schemas/index.ts` and reuse across routes and repositories
+- Validate input with `parseSchema(schema, data)` from `src/utils/validation.ts`. It returns a `Result` whose error is a `ValidationError` (400)
 
 ## Error Handling: neverthrow
 
 - Use `Result<T, E>` from `neverthrow` for functions that can fail (repository layer, business logic)
-- Unwrap Results in route handlers: `if (result.isErr()) return res.status(500).json(...)`
+- Chain Results in route handlers (`andThen`, `map`, `asyncAndThen`) and return them; do not build error responses by hand
+- Use the error classes in `src/utils/errors.ts` (`ValidationError` 400, `UnauthorizedError` 401, `NotFoundError` 404, `ConflictError` 409, `InternalServerError` 500)
 - Avoid throwing errors in repository or service layers — return `err(...)` instead
 
 ## Authentication: Better Auth (passkey only)
@@ -46,10 +47,13 @@ applyTo: "packages/server/api/src/**/*.ts"
 
 ```
 src/
+  admin/       — Commands run on the server
+  auth/        — Better Auth setup
   database/    — DB singleton and schema init
-  middleware/  — Express middleware (auth, error handling)
+  middleware/  — Express middleware (auth, error handling, logging)
   repository/  — Data access functions returning Result<T, E>
   routes/      — Express routers
   schemas/     — Zod schemas
-  utils/       — Pure utility functions
+  test-utils/  — Test helpers (user creation, login)
+  utils/       — Error classes, asyncHandler, parseSchema
 ```
