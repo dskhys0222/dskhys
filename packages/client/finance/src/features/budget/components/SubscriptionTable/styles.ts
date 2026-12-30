@@ -76,6 +76,7 @@ export const tableStyles = {
         borderBottomStyle: 'solid',
         borderBottomColor: 'border',
         fontSize: { base: '0.65rem', md: 'xs' },
+        whiteSpace: 'nowrap',
     }),
     td: css({
         paddingInline: { base: '2', md: '3' },
