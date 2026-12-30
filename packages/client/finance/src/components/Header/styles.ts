@@ -1,4 +1,5 @@
 import { css } from '../../../styled-system/css';
+import { button } from '../../shared/ui/button';
 
 const tabBase = {
     textDecoration: 'none',
@@ -75,6 +76,8 @@ export const styles = {
         background: 'accent.muted',
         color: 'accent.fg',
     }),
+    /** 新しい版があるときだけ出すボタン */
+    updateButton: button({ variant: 'primary', size: 'sm' }),
     settingsLink: css({
         ...iconLinkBase,
         color: 'fg.muted',

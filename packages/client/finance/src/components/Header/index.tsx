@@ -1,5 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useAppUpdateStore } from '@/shared/appUpdate';
 import {
     AssetsIcon,
     BudgetIcon,
@@ -63,11 +64,12 @@ export const TABS: Tab[] = [
 ];
 
 /**
- * 上部のヘッダー（タイトル・設定）と画面切り替えのタブ。
+ * 上部のヘッダー（タイトル・更新・設定）と画面切り替えのタブ。
  * タブは PC・タブレットではヘッダー内に名前で、スマホでは画面下部にアイコンだけで表示する。
  */
 export function Header() {
     const { pathname } = useLocation();
+    const updateReady = useAppUpdateStore((s) => s.updateReady);
     const isSettings = startsWith('/settings')(pathname);
     return (
         <>
@@ -91,6 +93,16 @@ export function Header() {
                             );
                         })}
                     </nav>
+                    {updateReady && (
+                        <button
+                            type="button"
+                            title="最新版に更新"
+                            className={styles.updateButton}
+                            onClick={() => window.location.reload()}
+                        >
+                            更新
+                        </button>
+                    )}
                     <Link
                         to="/settings"
                         aria-label="設定"
