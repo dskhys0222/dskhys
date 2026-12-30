@@ -1,6 +1,6 @@
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 
-ARG MF_SCRAPER_VERSION=0.1.0
+ARG MF_SCRAPER_VERSION=0.1.1
 ENV TZ=Asia/Tokyo
 
 # mf-scraper と、同梱の Playwright を使って Google Chrome（と必要なライブラリ・フォント）を入れる
