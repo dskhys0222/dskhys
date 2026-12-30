@@ -1,6 +1,6 @@
 {
     "name": "@dskhys/mf-scraper",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "MoneyForward のポートフォリオを取得し、暗号化して dskhys API に送る CLI",
     "license": "ISC",
     "author": "",

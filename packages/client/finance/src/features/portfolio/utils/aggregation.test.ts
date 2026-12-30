@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomAggregation, Stock } from '@/features/portfolio/types';
-import { aggregateCustom, calculateTotalValue } from './aggregation';
+import {
+    aggregateCustom,
+    calculateTotalDayChange,
+    calculateTotalValue,
+} from './aggregation';
 
 const mockStocks: Stock[] = [
     {
@@ -46,6 +50,23 @@ describe('aggregation', () => {
         it('空の配列でゼロを返す', () => {
             const result = calculateTotalValue([]);
             expect(result).toBe(0);
+        });
+    });
+
+    describe('calculateTotalDayChange', () => {
+        it('should add up the day changes of the stocks that have one', () => {
+            const [a, b, cash] = mockStocks;
+            expect(
+                calculateTotalDayChange([
+                    { ...a, dayChange: 500 },
+                    { ...b, dayChange: -800 },
+                    cash,
+                ])
+            ).toBe(-300);
+        });
+
+        it('should return undefined when no stock has a day change', () => {
+            expect(calculateTotalDayChange(mockStocks)).toBeUndefined();
         });
     });
 });

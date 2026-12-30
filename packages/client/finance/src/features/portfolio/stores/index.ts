@@ -407,6 +407,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
                     units: mfStock.units,
                     currentPrice: mfStock.currentPrice,
                     averageCost: mfStock.averageCost,
+                    dayChange: mfStock.dayChange,
                     // ティッカーは上書きしない
                 });
                 updatedCount++;
@@ -422,6 +423,7 @@ export const useMFDataStore = create<MFDataStore>((set, get) => ({
                     units: mfStock.units,
                     currentPrice: mfStock.currentPrice,
                     averageCost: mfStock.averageCost,
+                    dayChange: mfStock.dayChange,
                     note: 'MoneyForwardから自動取得',
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),

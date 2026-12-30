@@ -30,6 +30,17 @@ export function calculateTotalProfitLoss(stocks: Stock[]): number {
 }
 
 /**
+ * 前日比の合計を計算
+ * @param stocks 銘柄リスト
+ * @returns 前日比がわかる銘柄の合計（円）。1 つもなければ undefined
+ */
+export function calculateTotalDayChange(stocks: Stock[]): number | undefined {
+    const changes = stocks.flatMap((stock) => stock.dayChange ?? []);
+    if (changes.length === 0) return undefined;
+    return changes.reduce((sum, change) => sum + change, 0);
+}
+
+/**
  * カスタム集計のデータを計算
  * @param stocks 銘柄リスト
  * @param aggregation カスタム集計定義

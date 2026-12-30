@@ -2,6 +2,11 @@ import type { Browser, BrowserContext, Page } from 'playwright';
 import { chromium } from 'playwright';
 import { assignIds } from './assign-ids.js';
 import { getAuthFilePath, hasAuthFile } from './config.js';
+import {
+    findDayChangeColumn,
+    parseDayChange,
+    sumDayChange,
+} from './day-change.js';
 
 const MF_PORTFOLIO_URL = 'https://moneyforward.com/bs/portfolio';
 
@@ -20,6 +25,8 @@ export interface MFStock {
     value: number;
     /** 評価損益（評価額 - 平均購入単価 * 保有単位数） */
     profitLoss: number;
+    /** 前日比（円）。取得できない銘柄（現金・年金など）では省略 */
+    dayChange?: number;
     /** 口座名 */
     account: string;
 }
@@ -114,6 +121,16 @@ export const scrapePortfolio = async (page: Page): Promise<PortfolioData> => {
         return Number.parseFloat(cleaned) || 0;
     };
 
+    // 「前日比」の列の位置を見出しから探す
+    const locateDayChange = async (section: string): Promise<number> => {
+        const headers = await page
+            .locator(`${section} table`)
+            .first()
+            .locator('th')
+            .allTextContents();
+        return findDayChangeColumn(headers);
+    };
+
     // 銘柄データを抽出
     const stocks: Omit<MFStock, 'id'>[] = [];
 
@@ -174,6 +191,7 @@ export const scrapePortfolio = async (page: Page): Promise<PortfolioData> => {
     }
 
     // 株式
+    const stockDayChangeColumn = await locateDayChange('#portfolio_det_eq');
     const stockRows = await page
         .locator('#portfolio_det_eq table tbody tr')
         .all();
@@ -191,12 +209,16 @@ export const scrapePortfolio = async (page: Page): Promise<PortfolioData> => {
                 ),
                 value: parseNumber((await cells[5]?.textContent()) || '0'),
                 profitLoss: parseNumber((await cells[7]?.textContent()) || '0'),
+                dayChange: parseDayChange(
+                    await cells[stockDayChangeColumn]?.textContent()
+                ),
                 account: (await cells[9]?.textContent())?.trim() || '',
             });
         }
     }
 
     // 投資信託
+    const mfDayChangeColumn = await locateDayChange('#portfolio_det_mf');
     const mfRows = await page.locator('#portfolio_det_mf table tbody tr').all();
     for (const row of mfRows) {
         const cells = await row.locator('td').all();
@@ -213,6 +235,9 @@ export const scrapePortfolio = async (page: Page): Promise<PortfolioData> => {
                 ),
                 value: parseNumber((await cells[4]?.textContent()) || '0'),
                 profitLoss: parseNumber((await cells[6]?.textContent()) || '0'),
+                dayChange: parseDayChange(
+                    await cells[mfDayChangeColumn]?.textContent()
+                ),
                 account: (await cells[8]?.textContent())?.trim() || '',
             });
         }
@@ -310,6 +335,7 @@ const aggregateStocksByNameAndAccount = (
             currentPrice,
             value: totalValue,
             profitLoss: totalProfitLoss,
+            dayChange: sumDayChange(items),
         });
     }
 
