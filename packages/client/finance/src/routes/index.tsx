@@ -69,7 +69,9 @@ function App() {
 
     const handleAdd = handleSubmit(({ name }) => {
         addBudgetItem(name);
-        reset();
+        // React Compiler が register の結果をメモ化するため、入力欄の登録を残したまま値だけ空に戻す
+        // （登録ごと消すと再登録されず、次の入力が空とみなされる）
+        reset(undefined, { keepFieldsRef: true });
     });
 
     const handleDelete = (id: string, name: string) => {
