@@ -3,10 +3,7 @@ import { useState } from 'react';
 import { SortableItem, SortableList } from '@/components/Sortable';
 import type { Category } from '@/features/budget/constants/categories';
 import type { SubscriptionItem } from '@/features/budget/store/subscriptionStore';
-import {
-    getSubscriptionReserve,
-    getTotalSubscriptionReserve,
-} from '@/features/budget/utils/subscriptionReserve';
+import { getTotalSubscriptionReserve } from '@/features/budget/utils/subscriptionReserve';
 import { tableStyles } from './styles';
 
 const noop = () => {};
@@ -27,7 +24,7 @@ interface SubscriptionTableProps {
     moveButtonLabel?: string;
     /** 指定すると手動で並び替えられる（activeId の項目を overId の項目の位置へ移す） */
     onReorder?: (activeId: string, overId: string) => void;
-    /** 今月（1〜12）。指定すると、年払いの更新に向けて今あるべき積立額を表示する */
+    /** 今月（1〜12）。指定すると、年払いの更新に向けて今あるべき積立額の合計を表示する */
     reserveMonth?: number;
 }
 
@@ -57,12 +54,6 @@ export function SubscriptionTable({
         0
     );
     const totalYearly = items.reduce((sum, item) => sum + item.pricePerYear, 0);
-
-    const showsReserve = reserveMonth !== undefined;
-    const getReserve = (item: SubscriptionItem) =>
-        reserveMonth === undefined
-            ? null
-            : getSubscriptionReserve(item, reserveMonth);
 
     const getCategoryColor = (categoryKey: string) => {
         const category = categories[categoryKey];
@@ -447,15 +438,9 @@ export function SubscriptionTable({
                                     <th className={tableStyles.th}>名前</th>
                                     <th className={tableStyles.th}>月額</th>
                                     <th className={tableStyles.th}>年額</th>
-                                    <th className={tableStyles.th}>備考</th>
                                     {title.includes('契約中') && (
                                         <th className={tableStyles.th}>
                                             更新月
-                                        </th>
-                                    )}
-                                    {showsReserve && (
-                                        <th className={tableStyles.th}>
-                                            積立目安
                                         </th>
                                     )}
                                     <th className={tableStyles.th}>操作</th>
@@ -473,7 +458,6 @@ export function SubscriptionTable({
                                         const categoryName =
                                             categories[item.category]?.name ||
                                             item.category;
-                                        const reserve = getReserve(item);
 
                                         return (
                                             <SortableItem
@@ -555,27 +539,6 @@ export function SubscriptionTable({
                                                                 item.pricePerYear
                                                             )}
                                                         </td>
-                                                        <td
-                                                            className={
-                                                                tableStyles.td
-                                                            }
-                                                        >
-                                                            {item.remark ? (
-                                                                <span
-                                                                    title={
-                                                                        item.remark
-                                                                    }
-                                                                >
-                                                                    {item.remark
-                                                                        .length >
-                                                                    15
-                                                                        ? `${item.remark.substring(0, 15)}...`
-                                                                        : item.remark}
-                                                                </span>
-                                                            ) : (
-                                                                '-'
-                                                            )}
-                                                        </td>
                                                         {title.includes(
                                                             '契約中'
                                                         ) && (
@@ -586,17 +549,6 @@ export function SubscriptionTable({
                                                             >
                                                                 {item.renewalMonth ||
                                                                     '-'}
-                                                            </td>
-                                                        )}
-                                                        {showsReserve && (
-                                                            <td
-                                                                className={`${tableStyles.td} ${tableStyles.price}`}
-                                                            >
-                                                                {reserve
-                                                                    ? formatPrice(
-                                                                          reserve.amount
-                                                                      )
-                                                                    : '-'}
                                                             </td>
                                                         )}
                                                         <td
