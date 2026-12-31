@@ -93,19 +93,29 @@ describe('SubscriptionTable の積立目安', () => {
             />
         );
 
-    it('更新月があるものだけを積み立て、合計と表の列に表示する', () => {
+    it('更新月があるものだけを積み立てた合計を表示する', () => {
         renderTable(6);
 
         const label = screen.getByText('6月時点の積立目安');
         expect(label.parentElement?.textContent).toMatch(/3,000$/);
-        // 項目ごとの額は PC の表だけに出し、スマホのカードには出さない
-        expect(screen.getAllByText(/3,000/)).toHaveLength(2);
-        const yearlyRow = screen
-            .getByRole('link', { name: '年払い' })
-            .closest('tr');
-        expect(yearlyRow?.textContent).toContain('3,000');
-        const row = screen.getByRole('link', { name: '月払い' }).closest('tr');
-        expect(row?.textContent).toContain('--');
+        // 項目ごとの額は一覧に出さず、詳細画面だけに出す
+        expect(screen.getAllByText(/3,000/)).toHaveLength(1);
+    });
+
+    it('表に備考と積立目安の列を表示しない', () => {
+        renderTable(6);
+
+        const headers = screen
+            .getAllByRole('columnheader')
+            .map((header) => header.textContent);
+        expect(headers).toEqual([
+            'カテゴリー',
+            '名前',
+            '月額',
+            '年額',
+            '更新月',
+            '操作',
+        ]);
     });
 
     it('今月を渡さなければ表示しない', () => {
