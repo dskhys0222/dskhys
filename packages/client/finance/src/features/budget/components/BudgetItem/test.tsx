@@ -88,7 +88,10 @@ describe('Budget / route', () => {
         fireEvent.click(within(firstItem).getByRole('button', { name: '+' }));
         await enterAndConfirm('1000');
 
-        expect(localStorage.getItem('budget:amount:モノ')).toBe('1000');
+        // 残高は描画後の effect で保存されるため、ダイアログが閉じた時点ではまだ書き込まれていないことがある
+        await waitFor(() =>
+            expect(localStorage.getItem('budget:amount:モノ')).toBe('1000')
+        );
     });
 
     it('履歴: 確定後に localStorage へ履歴を 1 件追加する（キーは budget:history:$name）', async () => {
